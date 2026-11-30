@@ -16,7 +16,8 @@ function render(v) {
   document.documentElement.lang = lang;
   card.textContent = '';
   card.className = v.active ? 'live' : '';
-  const x = el('button', 'x', '✕');
+  const x = el('button', 'x');
+  x.innerHTML = swUi.svg('close');
   x.title = T('dayWidgetHide');
   x.addEventListener('click', () => window.dayTask.widgetHide());
   card.appendChild(x);
@@ -25,10 +26,12 @@ function render(v) {
     const min = t ? Math.round(t.trackedMs / 60000) : 0;
     card.appendChild(el('div', 'label', T('dayNowTag') + (min >= 1 ? ' · ' + T('dayMinutes', { min }) : '')));
     const name = el('div', 'name', v.active.title);
+    name.title = v.active.title;
     name.addEventListener('click', () => window.dayTask.openPage());
     card.appendChild(name);
     const row = el('div', 'actions');
-    const done = el('button', '', T('dayDoneBtn', { name: v.active.title }));
+    const done = el('button', '', T('dayDoneBtnShort'));
+    done.title = T('dayDoneBtn', { name: v.active.title }); // nhãn ngắn trên nút, tên đầy đủ ở tooltip
     done.addEventListener('click', async () => {
       const r = await window.dayTask.done();
       if (r && r.error === 'subs') {
@@ -50,8 +53,10 @@ function render(v) {
       card.appendChild(el('div', '', '')).style.height = '6px';
       v.todo.slice(0, 3).forEach((t) => {
         const r = el('div', 'next');
-        r.appendChild(el('span', '', t.title));
-        const b = el('button', '', T('dayStart') + ' ▶');
+        const sp = el('span', '', t.title);
+        sp.title = t.title;
+        r.appendChild(sp);
+        const b = el('button', '', T('dayStart'));
         b.addEventListener('click', () => window.dayTask.start(t.id));
         r.appendChild(b);
         card.appendChild(r);

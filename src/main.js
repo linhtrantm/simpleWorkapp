@@ -26,11 +26,17 @@ const SPLASH_MIN_MS = 1600;
 const SPLASH_MAX_MS = 10000;
 // Bảng màu người dùng chọn (null = theo sáng/tối của hệ thống)
 const lookInfo = () => swTheme.resolveTheme(settings.look, settings.lookCustom, { bg: settings.lookCustomBg, density: settings.lookCustomDensity }); // { palette, frame } hoặc null
-const bgColor = () => (lookInfo() ? lookInfo().palette.bg : nativeTheme.shouldUseDarkColors ? '#1c1c1e' : '#f2f2f7');
-const windowBg = () => (lookInfo() ? lookInfo().frame.base : bgColor());
+const bgColor = () => (lookInfo() ? lookInfo().palette.bg : nativeTheme.shouldUseDarkColors ? '#252526' : '#e9e7e3');
+// Vật liệu kính mờ (vibrancy) của macOS chỉ dùng cho chủ đề "Theo hệ thống": thanh bên và khung lộ chất liệu hệ thống. Chủ đề có màu khung riêng dùng nền đặc.
+const VIBRANCY = false; // Soft Atelier dùng bề mặt nhám ấm đặc: màu không đổi theo hình nền. Bật lại bằng cách đặt true.
+const vibrancyOn = () => VIBRANCY && process.platform === 'darwin' && !lookInfo();
+const windowBg = () => (lookInfo() ? lookInfo().frame.base : vibrancyOn() ? '#00000000' : bgColor());
+const syncVibrancy = () => {
+  if (win && !win.isDestroyed() && win.setVibrancy) win.setVibrancy(vibrancyOn() ? 'sidebar' : null);
+};
 // Chủ đề cố định sáng hoặc tối thì cả trang web cũng theo; chủ đề 'system' thì theo lựa chọn Tự động/Sáng/Tối
 const applyThemeSource = () => (nativeTheme.themeSource = lookInfo() ? (lookInfo().palette.dark ? 'dark' : 'light') : settings.theme);
-const cardColor = () => (lookInfo() ? lookInfo().palette.card : nativeTheme.shouldUseDarkColors ? '#2c2c2e' : '#ffffff');
+const cardColor = () => (lookInfo() ? lookInfo().palette.card : nativeTheme.shouldUseDarkColors ? '#292929' : '#ffffff');
 const USER_AGENT =
   `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${process.versions.chrome} Safari/537.36`;
 
@@ -72,7 +78,7 @@ const HANDOFF_CSS = 'html{filter:blur(14px) saturate(.75)!important;pointer-even
 const notifUnread = new Map(); // id -> số thông báo nhận kể từ lần xem gần nhất (dự phòng cho app title không có số)
 
 const T = (key, vars) => i18n.t(settings.lang, key, vars);
-const ui = () => layouts.shell({ layout: settings.layout, density: settings.density, collapsed: settings.listCollapsed, iconLevel: settings.iconLevel, side: settings.side, skin: settings.skin });
+const ui = () => layouts.shell({ layout: settings.layout, density: settings.density, collapsed: settings.listCollapsed, iconLevel: settings.iconLevel, side: settings.side, skin: settings.skin, hideNav: settingsOpen });
 // App tuỳ ý (người dùng thêm trong Cài đặt) được chuyển thành entry giống tabs.config
 // Host đăng nhập phổ biến: app tuỳ ý (Outlook...) bị chuyển hướng sang đây khi đăng nhập, phải mở trong app
 // thay vì đẩy ra trình duyệt ngoài (khiến phiên đăng nhập không về lại app).
@@ -107,7 +113,7 @@ function customToTab(c) {
   };
 }
 // Mục "Việc cần làm" nằm trên thanh bên như một app nhưng không có trang web: bấm vào thì mở trang phủ của riêng nó (local: true)
-const dayTab = () => ({ id: 'daytask', name: T('dayTask'), icon: 'icons/daytask.svg', color: '#34c759', local: true });
+const dayTab = () => ({ id: 'daytask', name: T('dayTask'), icon: 'icons/daytask.svg', color: '#5f7391', local: true });
 const allTabsRaw = () => [...builtinTabs, dayTab(), ...settings.customApps.map(customToTab)];
 const allTabs = () => {
   const base = allTabsRaw().filter((t) => !settings.removed.includes(t.id)); // app mặc định đã xoá thì không hiện
@@ -131,10 +137,17 @@ function hostMatches(url, hosts) {
   }
 }
 
+let buttonsY = -1;
 function layout() {
   if (!win) return;
   const [w, h] = win.getContentSize();
   const content = layouts.contentRect(w, h, ui());
+  // ba nút cửa sổ cùng trục dọc với thanh tiêu đề (cao 48/58/66 theo mật độ)
+  const y = Math.round((ui().tb - 12) / 2);
+  if (y !== buttonsY && win.setWindowButtonPosition) {
+    buttonsY = y;
+    win.setWindowButtonPosition({ x: 16, y });
+  }
   for (const v of views.values()) v.setBounds(content);
   if (settingsView) settingsView.setBounds(content);
   if (dayView) dayView.setBounds(content);
@@ -154,6 +167,8 @@ function sendState() {
     settingsOpen,
     dayOpen,
     handoff: [...handoff],
+    fullscreen: !!(win.isFullScreen && win.isFullScreen()),
+    vibrancy: vibrancyOn(),
     version: app.getVersion(),
     canOpenExternal: !!activeId,
     load: { state: (activeId && loadState.get(activeId)) || 'ready', error: (activeId && loadError.get(activeId)) || '', kind: (activeId && loadKind.get(activeId)) || '', retry: (activeId && loadRetry.get(activeId)) || 0 },
@@ -654,7 +669,7 @@ function ensureSettingsView() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true }
   });
   settingsView.setBorderRadius(ui().radius);
-  settingsView.setBackgroundColor(cardColor());
+  settingsView.setBackgroundColor(bgColor()); // Cài đặt vẽ thanh điều hướng và khung nội dung riêng trên nền shell
   settingsView.setVisible(false);
   settingsView.webContents.loadFile(path.join(__dirname, 'settings.html'));
   win.contentView.addChildView(settingsView);
@@ -674,6 +689,7 @@ function setSettingsOpen(open) {
     settingsView.setVisible(false);
   }
   settingsOpen = open;
+  layout(); // Cài đặt ẩn khay chọn app dọc nên vùng nội dung đổi
   sendState();
 }
 
@@ -1148,9 +1164,10 @@ function createWindow() {
     minWidth: 860,
     minHeight: 520,
     title: 'simpleWork',
-    backgroundColor: windowBg(), // flat: nền đặc, không kính mờ
+    backgroundColor: windowBg(),
+    ...(vibrancyOn() ? { vibrancy: 'sidebar', visualEffectState: 'followWindow' } : {}),
     titleBarStyle: 'hiddenInset',
-    trafficLightPosition: { x: 13, y: 10 },
+    trafficLightPosition: { x: 16, y: 23 },
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -1159,6 +1176,8 @@ function createWindow() {
   });
   win.loadFile(path.join(__dirname, 'index.html'));
   win.on('resize', layout);
+  win.on('enter-full-screen', sendState); // ở toàn màn hình ba nút cửa sổ ẩn, shell bỏ chỗ chừa
+  win.on('leave-full-screen', sendState);
   win.on('focus', () => {
     updater.nudge(); // mở lại cửa sổ: hỏi bản mới ngay
     if (activeId && !settingsOpen) clearUnread(activeId);
@@ -1459,7 +1478,9 @@ let themeSaveTimer = null;
 function themeChanged() {
   applyThemeSource();
   if (win && !win.isDestroyed()) win.setBackgroundColor(windowBg());
-  for (const v of [settingsView, dayView, ...views.values()]) if (v && !v.webContents.isDestroyed()) v.setBackgroundColor(cardColor());
+  syncVibrancy();
+  if (settingsView && !settingsView.webContents.isDestroyed()) settingsView.setBackgroundColor(bgColor());
+  for (const v of [dayView, ...views.values()]) if (v && !v.webContents.isDestroyed()) v.setBackgroundColor(cardColor());
   sendState();
   if (settingsView) settingsView.webContents.send('settings:state', settingsState());
   if (dayView && !dayView.webContents.isDestroyed()) dayView.webContents.send('daytask:changed');
@@ -1562,7 +1583,8 @@ app.whenReady().then(() => {
   applyThemeSource();
   nativeTheme.on('updated', () => {
     if (win && !win.isDestroyed()) win.setBackgroundColor(windowBg());
-    if (settingsView) settingsView.setBackgroundColor(cardColor());
+    syncVibrancy();
+    if (settingsView) settingsView.setBackgroundColor(bgColor());
     if (dayView) dayView.setBackgroundColor(cardColor());
     for (const v of views.values()) v.setBackgroundColor(cardColor());
   });

@@ -1,60 +1,151 @@
-@property --tint { syntax: '<color>'; inherits: true; initial-value: #f58a1f; }
+/* Refined Workspace: design tokens dùng chung cho mọi trang của app.
+   Màu theo vai trò (đổi theo sáng/tối hoặc theo chủ đề trong theme.js). Thang chữ, khoảng cách, bo góc, bóng, chuyển động là hằng số.
+   Xem DESIGN_SYSTEM.md. */
+@property --tint { syntax: '<color>'; inherits: true; initial-value: #a97145; }
 
 :root {
   color-scheme: dark light;
-  --brand: #f58a1f;
-  --accent: #f58a1f;
-  --accent2: #f58a1f;
-  --bg: #1c1c1e;
-  --band: #1c1c1e;
-  --card: #2c2c2e;
-  --text: #f2f2f7;
-  --muted: #8e8e93;
-  --border: rgba(255, 255, 255, 0.16);
-  --border2: rgba(255, 255, 255, 0.1);
-  --glass: transparent;
-  --hover: rgba(255, 255, 255, 0.08);
-  --input: #1c1c1e;
-  --shadow: transparent;
+
+  /* ---- Màu (mặc định = tối) ---- */
+  --brand: #dbad83;
+  --accent: #dbad83;
+  --accent2: #dbad83; /* giữ tên cũ cho CSS đang dùng; luôn bằng --accent (không dùng dải màu) */
+  --accent-soft: rgba(219, 173, 131, 0.16);
+  --accent-text: #dbad83; /* chữ màu nhấn: đủ tương phản AA */
   --on-accent: #1a1004;
+  --bg: #252526;          /* nền khung app (Soft Atelier) */
+  --band: #252526;
+  --card: #292929;        /* bề mặt nội dung */
+  --nav: #303030;         /* khay chọn app */
+  --content: #292929;     /* nền khung nội dung của Cài đặt */
+  --group: #323232;       /* bề mặt nhóm điều khiển */
+  --divider: #40403f;
+  --s-hover: #3a3a39;     /* rê chuột trong Cài đặt */
+  --side-sel-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  --surface: rgba(255, 255, 255, 0.035);   /* bề mặt phụ (nhóm, ô) */
+  --surface2: rgba(255, 255, 255, 0.07);
+  --elevated: #343434;    /* bề mặt nổi: mục đang chọn, popover, modal */
+  --text: #ececec;
+  --muted: #aaaaaa;       /* chữ phụ */
+  --faint: #8a8b93;       /* chữ mờ, chú thích (chỉ cho thông tin không thiết yếu) */
+  --border: rgba(255, 255, 255, 0.14);
+  --border2: #40403f;     /* viền mảnh mặc định */
+  --hover: #363637;
+  --selected: #454544;
+  --sel-std: #3b3b3c;     /* mục chọn kiểu Chuẩn: trung tính, đậm hơn khay một bậc */
+  --pill-bg: #3b3b3c;
+  --input: #252526;
+  --glass: transparent;
+  --danger: #f2736b;
+  --danger-bg: rgba(242, 115, 107, 0.14);
+  --danger-solid: #d9453d;
+  --ok: #5cc08a;
+  --focus: rgba(219, 173, 131, 0.55);
+  --scrim: rgba(0, 0, 0, 0.5);
+
+  /* ---- Chữ ---- */
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+  --fs-display: 28px; --fs-page: 24px; --fs-section: 16px; --fs-body: 13px; --fs-label: 12.5px; --fs-small: 12px; --fs-caption: 11px; --fs-badge: 10px;
+
+  /* ---- Khoảng cách ---- */
+  --sp-2: 2px; --sp-4: 4px; --sp-6: 6px; --sp-8: 8px; --sp-12: 12px; --sp-16: 16px; --sp-20: 20px; --sp-24: 24px; --sp-32: 32px; --sp-40: 40px;
+
+  /* ---- Bo góc ---- */
+  --r-xs: 4px; --r-sm: 6px; --r-md: 8px; --r-lg: 10px; --r-xl: 12px; --r-win: 14px;
+
+  /* ---- Bóng (mềm, có mục đích) ---- */
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-pop: 0 8px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-sel: 0 1px 3px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --sel-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  --frame-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+
+  /* ---- Chuyển động ---- */
+  --dur-hover: 110ms; --dur-press: 120ms; --dur-select: 170ms; --dur-panel: 200ms; --dur-modal: 220ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #f2f2f7;
-    --band: #f2f2f7;
+    --brand: #a97145;
+    --accent: #a97145;
+    --accent2: #a97145;
+    --accent-soft: #f3e8de;
+    --accent-text: #85542f; /* chữ nhấn: tối hơn accent để đạt 5:1 */
+    --bg: #e9e7e3;
+    --band: #e9e7e3;
+    --nav: #dfddd9;
+    --content: #faf9f7;
+    --group: #ffffff;
+    --divider: #e5e2dd;
+    --s-hover: #eeece8;
+    --side-sel-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
     --card: #ffffff;
-    --text: #1c1c1e;
-    --muted: #8e8e93;
-    --border: rgba(60, 60, 67, 0.2);
-    --border2: rgba(60, 60, 67, 0.12);
-    --hover: rgba(60, 60, 67, 0.08);
-    --input: #f2f2f7;
+    --surface: #f6f5f2;
+    --surface2: #edebe7;
+    --elevated: #ffffff;
+    --text: #29292d;
+    --muted: #5f5b55; /* spec #77736D chỉ đạt 3,5–3,8:1 trên khay/khung; #5F5B55 đạt ≥ 5:1 */
+    --faint: #8f8b84;
+    --border: rgba(41, 41, 45, 0.16);
+    --border2: #dcd9d3;
+    --hover: #d6d3ce;
+    --selected: #ffffff;
+    --sel-std: #cfccc6;
+    --pill-bg: #cfccc6;
+    --input: #ffffff;
+    --danger: #c9372f;
+    --danger-bg: rgba(201, 55, 47, 0.09);
+    --danger-solid: #c9372f;
+    --ok: #2e8a5a;
+    --focus: rgba(169, 113, 69, 0.5);
+    --scrim: rgba(20, 20, 24, 0.32);
+    --shadow: 0 1px 2px rgba(20, 20, 30, 0.06);
+    --shadow-pop: 0 10px 32px rgba(20, 20, 30, 0.16), 0 0 0 1px rgba(20, 20, 30, 0.05);
+    --shadow-sel: 0 1px 2px rgba(20, 20, 30, 0.1), 0 0 0 1px rgba(20, 20, 30, 0.04);
+    --sel-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 2px 5px rgba(0, 0, 0, 0.04);
+    --frame-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
   }
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif; user-select: none; -webkit-font-smoothing: antialiased; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font); font-size: var(--fs-body); user-select: none; -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font-family: inherit; }
 
-::-webkit-scrollbar { width: 10px; }
-::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; border: 3px solid transparent; background-clip: content-box; }
-::-webkit-scrollbar-thumb:hover { background: var(--muted); background-clip: content-box; border: 3px solid transparent; }
+/* Focus bàn phím: một kiểu duy nhất cho mọi control */
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+input:focus-visible, textarea:focus-visible { outline: none; }
 
-.wordmark { font-weight: 700; letter-spacing: -0.02em; display: inline-flex; align-items: center; }
-.wordmark .soft { color: var(--brand); }
+/* Thanh cuộn mảnh, nổi lên khi rê chuột */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text) 18%, transparent); border-radius: 8px; border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--text) 34%, transparent); background-clip: content-box; border: 3px solid transparent; }
 
-/* Icon app kiểu macOS (xem src/icon-art.js). Kích thước đặt bằng biến --sz của phần tử cha. */
+.wordmark { font-weight: 650; letter-spacing: -0.5px; display: inline-flex; align-items: center; }
+.wordmark .soft { color: var(--accent-text); }
+
+/* Icon app (xem src/icon-art.js). Kích thước đặt bằng biến --sz của phần tử cha. */
 .sw-icon { position: relative; width: var(--sz, 40px); height: var(--sz, 40px); flex: none; display: block; }
 .sw-icon svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.sw-icon .glyph { position: absolute; inset: 0; margin: auto; width: 56%; height: 56%; filter: brightness(0) invert(1); pointer-events: none; }
+.sw-icon.white::after { content: ''; position: absolute; inset: 0; border-radius: 22.5%; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); } /* chỉ tile trắng (Zalo) cần viền mảnh để không chìm vào nền */
+.sw-icon .glyph { position: absolute; inset: 0; margin: auto; width: 58%; height: 58%; filter: brightness(0) invert(1); pointer-events: none; }
 .sw-icon .letter { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; font-size: calc(var(--sz, 40px) * 0.46); pointer-events: none; }
 .sw-icon .gmask { display: none; position: absolute; inset: 0; margin: auto; width: 62%; height: 62%; background: var(--glow); -webkit-mask: var(--g) center / contain no-repeat; mask: var(--g) center / contain no-repeat; pointer-events: none; }
 /* Hình icon: round = tròn, glyph = chỉ biểu tượng không nền */
 html[data-icon='round'] .sw-icon svg { clip-path: circle(50%); }
-html[data-icon='glyph'] .sw-icon svg { display: none; }
+html[data-icon='round'] .sw-icon.white::after { border-radius: 50%; }
+html[data-icon='glyph'] .sw-icon svg, html[data-icon='glyph'] .sw-icon::after { display: none; }
 html[data-icon='glyph'] .sw-icon .glyph { display: none; }
-html[data-icon='glyph'] .sw-icon .gmask { display: block; }
-html[data-icon='glyph'] .sw-icon .letter { color: var(--glow); font-weight: 800; }
+html[data-icon='glyph'] .sw-icon .gmask { display: block; width: 72%; height: 72%; }
+html[data-icon='glyph'] .sw-icon .letter { color: var(--glow); font-weight: 700; }
 html[data-icon='glyph'] .sw-icon .art { width: 100%; height: 100%; }
 .sw-icon .art { position: absolute; inset: 0; margin: auto; width: 78%; height: 78%; object-fit: contain; pointer-events: none; }
+
+/* Giảm chuyển động: tắt mọi animation/transition trang trí */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

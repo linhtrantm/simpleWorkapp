@@ -69,9 +69,12 @@ window.addEventListener('keydown', (e) => {
 
 // Hiệu ứng xuất hiện mỗi lần mở trang
 window.simpleWork.onShown(() => {
-  page.classList.remove('enter');
-  void page.offsetWidth;
-  page.classList.add('enter');
+  const on = document.querySelector('.pane.on');
+  if (on) {
+    on.style.animation = 'none';
+    void on.offsetWidth;
+    on.style.animation = '';
+  }
 });
 
 const errText = (code) => i18n.t(lang, { name: 'errName', url: 'errUrl', last: 'errLast' }[code] || 'errGeneric');
@@ -179,35 +182,35 @@ const lastCustom = { look: '#2b5cff' };
 const LOOK_ORDER = ['system', ...Object.keys(swTheme.THEMES), 'custom'];
 
 // Chủ đề = bảng màu nền app + màu thanh bên. Ô xem trước vẽ cả hai: dải bên trái là thanh bên, bên phải là nền app với một thẻ.
+// Mô hình chủ đề: swTheme.shellColors là nguồn chung với applyFrame (màu của shell thật)
+const sysMode = () => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+let currentInfo = null; // chủ đề đang dùng (đã resolve), null = theo hệ thống
+function lookPreview(id) {
+  if (id === 'system') {
+    // nửa trên-trái sáng, nửa dưới-phải tối (hai mô hình chồng nhau, cắt chéo)
+    const a = miniShell('tabs', swTheme.shellColors(null, 'light'));
+    const b = miniShell('tabs', swTheme.shellColors(null, 'dark'));
+    b.classList.add('half');
+    b.style.clipPath = 'polygon(100% 0, 100% 100%, 0 100%)';
+    b.style.boxShadow = 'none';
+    a.appendChild(b);
+    return a;
+  }
+  const t = id === 'custom' ? swTheme.resolveTheme('custom', lastCustom.look) : swTheme.THEMES[id] && swTheme.resolveTheme(id);
+  return miniShell('tabs', swTheme.shellColors(t));
+}
 function buildLooks() {
   looksEl.replaceChildren();
   LOOK_ORDER.forEach((id) => {
-    const t = swTheme.THEMES[id];
-    const b = document.createElement('button');
-    b.className = 'frame';
-    b.dataset.look = id;
-    const pv = document.createElement('div');
-    pv.className = 'pv';
-    if (t) {
-      const rail = document.createElement('i');
-      rail.style.background = t.frame.css;
-      const body = document.createElement('i');
-      body.style.background = t.palette.bg;
-      body.innerHTML = `<div style="margin:7px 6px;border-radius:5px;background:${t.palette.card};border:1px solid ${t.palette.rule};padding:4px 6px"><div style="height:4px;border-radius:2px;background:${t.palette.ink};width:65%"></div><div style="height:3px;border-radius:2px;background:${t.palette.soft};width:40%;margin-top:3px"></div></div>`;
-      pv.append(rail, body);
-    } else if (id === 'custom') {
-      pv.classList.add('conic');
-      pv.append(document.createElement('i'), document.createElement('i'));
-    } else {
-      pv.style.background = 'linear-gradient(135deg, #f2f2f7 50%, #1c1c1e 50%)'; // theo hệ thống: nửa sáng nửa tối
-      pv.style.gridTemplateColumns = '1fr';
-    }
-    const name = document.createElement('span');
-    name.textContent = i18n.t(lang, 'look_' + id);
-    b.append(pv, name);
-    b.addEventListener('click', () => (id === 'custom' ? window.simpleWork.setLookCustom(lastCustom.look) : window.simpleWork.setLook(id)));
-    looksEl.appendChild(b);
+    looksEl.appendChild(card(lookPreview(id), i18n.t(lang, 'look_' + id), 'look', id, () => (id === 'custom' ? window.simpleWork.setLookCustom(lastCustom.look) : window.simpleWork.setLook(id))));
   });
+}
+let customBuilt = '';
+function paintCustomCard() {
+  if (customBuilt === lastCustom.look) return;
+  customBuilt = lastCustom.look;
+  const c = looksEl.querySelector('[data-look="custom"]');
+  if (c) c.firstElementChild.replaceWith(lookPreview('custom'));
 }
 
 COLORS.forEach((c) => {
@@ -360,7 +363,7 @@ function paintRows() {
 
       const grip = document.createElement('div');
       grip.className = 'grip';
-      grip.textContent = '⋮⋮';
+      grip.innerHTML = swUi.svg('grip');
       grip.title = i18n.t(lang, 'dragTitle');
       grip.addEventListener('mousedown', () => (row.draggable = true));
       row.addEventListener('mouseup', () => (row.draggable = false));
@@ -456,46 +459,46 @@ const densEl = document.getElementById('densities');
 const sidesEl = document.getElementById('sides');
 const shapesEl = document.getElementById('shapes');
 let apLang = '';
-function layoutPreview(id) {
-  const pv = document.createElement('div');
-  pv.className = 'pv lay-' + id;
-  const bars = (n, cls) => {
-    const d = document.createElement('i');
-    d.className = cls;
-    for (let k = 0; k < n; k++) d.appendChild(document.createElement('u'));
-    return d;
-  };
-  if (id === 'tabs') {
-    const row = bars(4, 'tabsrow');
-    const body = document.createElement('i');
-    body.className = 'body';
-    pv.append(row, body);
-  } else {
-    const side = bars(id === 'list' ? 4 : 3, id === 'list' ? 'side' : 'side rail');
-    const body = document.createElement('i');
-    body.className = 'body';
-    pv.append(side, body);
-  }
-  return pv;
+let layoutSig = '';
+// Mô hình thu nhỏ của App Shell (DOM/CSS nhẹ, không ảnh chụp). v = { bg, nav, sel, card, bd, ink, dot, acc, line }
+const APP_COLORS = ['#0068ff', '#25a244', '#5b5fc7', '#d97757'];
+function miniShell(kind, v) {
+  const w = document.createElement('div');
+  w.className = 'ms ' + (kind === 'list' ? 'lst' : kind); // không dùng tên lớp 'list' để tránh quy tắc thẻ của chủ đề (looks.css, noel.css)
+  const set = { 'ms-bg': v.bg, 'ms-nav': v.nav, 'ms-sel': v.sel, 'ms-card': v.card, 'ms-bd': v.bd, 'ms-ink': v.ink, 'ms-dot': v.dot, 'ms-acc': v.acc, 'ms-line': v.line };
+  for (const [k, val] of Object.entries(set)) w.style.setProperty('--' + k, val);
+  const cell = (i) => `<b class="${i === 0 ? 'sel' : ''}"><i style="--c:${APP_COLORS[i]}"></i>${kind === 'list' ? '<u></u>' : ''}</b>`;
+  w.innerHTML = `<div class="dots"><i></i><i></i><i></i></div><div class="nv">${[0, 1, 2, 3].map(cell).join('')}</div><div class="fr"><s></s></div>`;
+  return w;
+}
+// Màu mô hình của bố cục lấy trực tiếp từ token đang dùng của trang (đổi theo sáng/tối và chủ đề)
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// Mô hình bố cục dùng màu của shell thật theo chủ đề và chế độ sáng/tối đang dùng
+const layoutPreview = (id) => miniShell(id, swTheme.shellColors(currentInfo, sysMode()));
+const CHECK = '<span class="chk"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
+function card(preview, label, dataKey, dataVal, onClick) {
+  const b = document.createElement('button');
+  b.className = 'pcard';
+  b.dataset[dataKey] = dataVal;
+  const nm = document.createElement('span');
+  nm.textContent = label;
+  b.append(preview, nm);
+  b.insertAdjacentHTML('beforeend', CHECK);
+  b.addEventListener('click', onClick);
+  return b;
+}
+function buildLayouts() {
+  layoutsEl.replaceChildren();
+  for (const id of ['rail', 'list', 'tabs']) layoutsEl.appendChild(card(layoutPreview(id), i18n.t(lang, 'layout_' + id), 'layout', id, () => window.simpleWork.setLayout(id)));
 }
 function buildAppearance() {
-  layoutsEl.replaceChildren();
-  for (const id of ['rail', 'list', 'tabs']) {
-    const b = document.createElement('button');
-    b.className = 'frame';
-    b.dataset.layout = id;
-    const name = document.createElement('span');
-    name.textContent = i18n.t(lang, 'layout_' + id);
-    b.append(layoutPreview(id), name);
-    b.addEventListener('click', () => window.simpleWork.setLayout(id));
-    layoutsEl.appendChild(b);
-  }
-  const chips = (host, ids, prefix, key, send) => {
+  const chips = (host, ids, prefix, key, send, glyph) => {
     host.replaceChildren();
     for (const id of ids) {
       const b = document.createElement('button');
       b.dataset[key] = id;
-      b.textContent = i18n.t(lang, prefix + id);
+      if (glyph) b.insertAdjacentHTML('afterbegin', glyph(id));
+      b.append(i18n.t(lang, prefix + id));
       b.addEventListener('click', () => send(id));
       host.appendChild(b);
     }
@@ -510,6 +513,11 @@ function paintAppearance(layout, skin, density, side, shape) {
     apLang = lang;
     buildAppearance();
   }
+  const lsig = [lang, currentInfo ? currentInfo.id + currentInfo.accent : 'system', sysMode()].join('|');
+  if (lsig !== layoutSig) {
+    layoutSig = lsig;
+    buildLayouts(); // mô hình bố cục đổi theo chủ đề và sáng/tối
+  }
   for (const b of layoutsEl.children) b.classList.toggle('on', b.dataset.layout === (layout || 'rail'));
   for (const b of skinsEl.children) b.classList.toggle('on', b.dataset.skin === (skin || 'standard'));
   for (const b of densEl.children) b.classList.toggle('on', b.dataset.den === (density || 'normal'));
@@ -518,7 +526,7 @@ function paintAppearance(layout, skin, density, side, shape) {
   // Chỉ hiện thiết lập có tác dụng với bố cục đang chọn
   const lay = layout || 'rail';
   document.getElementById('sideRow').hidden = lay === 'tabs'; // Tab ngang không có thanh dọc
-  document.getElementById('densRow').hidden = lay === 'rail'; // Thanh icon chỉnh cỡ bằng thanh trượt Kích thước icon; mật độ chỉ cho Danh sách và Tab ngang
+  // Mật độ áp cho cả ba bố cục (Soft Atelier); thanh trượt cỡ icon chỉ thêm cho thanh icon
   document.getElementById('sizeSection').hidden = lay !== 'rail'; // thanh trượt cỡ icon chỉ có nghĩa với Thanh icon
 }
 
@@ -527,6 +535,7 @@ function render({ apps, removed, version, iconLevel, layout, skin, density, side
   lang = newLang || 'vi';
   i18n.apply(lang, document);
   const info = swTheme.resolveTheme(look, lookCustom, { bg: lookCustomBg, density: lookCustomDensity });
+  currentInfo = info;
   swTheme.applyLook(info, document);
   swTheme.applySkin(skin, density, document);
   swTheme.applyIconShape(iconShape, document);
@@ -536,6 +545,7 @@ function render({ apps, removed, version, iconLevel, layout, skin, density, side
     looksLang = lang;
     buildLooks();
   }
+  paintCustomCard();
   for (const b of looksEl.children) b.classList.toggle('on', b.dataset.look === look);
   document.getElementById('lookMix').hidden = look !== 'custom';
   document.getElementById('lookDeco').hidden = look !== 'custom';
@@ -559,7 +569,9 @@ function render({ apps, removed, version, iconLevel, layout, skin, density, side
   reloadWake.checked = reloadOnWake !== false;
   for (const b of themes.children) b.classList.toggle('on', b.dataset.theme === theme);
   ver.textContent = 'v' + version;
+  document.getElementById('ver2').textContent = 'v' + version;
 
+  syncPressed();
   lastApps = apps;
   if (editingId && !apps.some((x) => x.id === editingId)) editingId = null; // app đang sửa vừa bị xoá
   paintRows();
@@ -569,3 +581,51 @@ function render({ apps, removed, version, iconLevel, layout, skin, density, side
 
 window.simpleWork.onSettings(render);
 window.simpleWork.getSettings().then(render);
+
+// Điều hướng nhóm cài đặt (nhớ nhóm cuối cùng trong phiên chạy)
+(function () {
+  const items = [...document.querySelectorAll('.ni')];
+  const panes = [...document.querySelectorAll('.pane')];
+  const main = document.getElementById('smain');
+  function show(name) {
+    items.forEach((b) => b.classList.toggle('on', b.dataset.pane === name));
+    panes.forEach((p) => p.classList.toggle('on', p.dataset.pane === name));
+    main.scrollTop = 0;
+    try {
+      sessionStorage.setItem('sw.pane', name);
+    } catch {}
+  }
+  items.forEach((b) => b.addEventListener('click', () => show(b.dataset.pane)));
+  try {
+    const last = sessionStorage.getItem('sw.pane');
+    if (last && items.some((b) => b.dataset.pane === last)) show(last);
+  } catch {}
+})();
+
+// Trạng thái chọn cho công nghệ hỗ trợ: mọi nút phân đoạn và thẻ có aria-pressed theo lớp .on
+function syncPressed() {
+  document.querySelectorAll('.seg button, .pcard').forEach((b) => b.setAttribute('aria-pressed', b.classList.contains('on') ? 'true' : 'false'));
+}
+
+// Bàn phím: mũi tên trái/phải di chuyển trong điều khiển phân đoạn, lên/xuống trong thanh điều hướng
+document.addEventListener('keydown', (e) => {
+  const key = e.key;
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(key)) return;
+  const t = e.target;
+  let group = null;
+  let dir = 0;
+  if (t.closest && t.closest('.seg') && (key === 'ArrowLeft' || key === 'ArrowRight')) {
+    group = t.closest('.seg');
+    dir = key === 'ArrowRight' ? 1 : -1;
+  } else if (t.closest && t.closest('.snav') && (key === 'ArrowUp' || key === 'ArrowDown')) {
+    group = t.closest('.snav');
+    dir = key === 'ArrowDown' ? 1 : -1;
+  }
+  if (!group) return;
+  const items = [...group.querySelectorAll('button')].filter((b) => !b.hidden);
+  const i = items.indexOf(t.closest('button'));
+  if (i < 0) return;
+  e.preventDefault();
+  const next = items[(i + dir + items.length) % items.length];
+  next.focus();
+});

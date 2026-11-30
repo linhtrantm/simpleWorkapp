@@ -8,13 +8,14 @@
   <style>
     html, body { background: transparent; }
     body { display: flex; align-items: center; justify-content: center; }
-    .card { width: 380px; padding: 28px 28px 24px; border-radius: 22px; text-align: center; background: var(--card); border: 1px solid var(--border); animation: rise .5s cubic-bezier(.2, .8, .2, 1) both; }
-    @keyframes rise { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
-    .ico { --sz: 72px; margin: 0 auto 16px; }
-    h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
-    p { margin-top: 10px; font-size: 12.5px; line-height: 1.65; color: var(--muted); }
-    button { margin-top: 20px; border: 0; border-radius: 12px; padding: 11px 24px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: var(--on-accent); font: 700 13px -apple-system, BlinkMacSystemFont, sans-serif; cursor: pointer;  transition: filter .15s, transform .15s; }
-    button:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .card { width: 360px; padding: var(--sp-32) var(--sp-24) var(--sp-24); border-radius: var(--r-win); text-align: center; background: var(--elevated); border: 1px solid var(--border2); box-shadow: var(--shadow-pop); animation: rise var(--dur-modal) var(--ease-out) both; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+    .ico { --sz: 64px; margin: 0 auto var(--sp-16); }
+    h1 { font-size: var(--fs-section); font-weight: 600; letter-spacing: -0.01em; }
+    p { margin-top: var(--sp-8); font-size: var(--fs-body); line-height: 1.6; color: var(--muted); }
+    button { margin-top: var(--sp-20); border: 0; border-radius: var(--r-md); height: 32px; padding: 0 var(--sp-20); background: var(--accent); color: var(--on-accent); font: 600 var(--fs-label) var(--font); cursor: pointer; transition: filter var(--dur-hover), transform var(--dur-press); }
+    button:hover { filter: brightness(1.06); }
+    button:active { transform: scale(0.97); }
   </style>
 </head>
 <body>

@@ -154,7 +154,7 @@ test('chủ đề tự pha: màu nhấn suy ra từ màu chọn luôn đọc đ�
 test('Noel theo Brezel: nền be ấm, chữ nâu, nhấn đỏ, thanh bên sáng ấm (không xanh lá đậm)', () => {
   const n = theme.resolveTheme('noel');
   assert.equal(n.accent, '#b3261e');
-  assert.equal(n.palette.bg, '#ecd9bd');
+  assert.equal(n.palette.bg, '#eddcc3');
   assert.equal(n.palette.ink, '#3a2314');
   assert.equal(theme.isLight(n.palette.bg), true);
   assert.equal(n.frame.light, true);
@@ -163,18 +163,18 @@ test('Noel theo Brezel: nền be ấm, chữ nâu, nhấn đỏ, thanh bên sán
 });
 
 test('mỗi chủ đề có kiểu thẻ và hoạ tiết nền hợp lệ, applyLook ghi data-dstyle và data-bg', () => {
-  const styles = ['clean', 'sticker', 'notebook', 'sketch'];
+  const styles = ['clean', 'soft', 'sticker', 'notebook', 'sketch'];
   const bgs = ['none', 'grid', 'dots', 'hearts', 'flowers', 'tulips', 'noel'];
   for (const id of theme.THEME_IDS.filter((i) => i !== 'system')) {
     const r = theme.resolveTheme(id, '#2b5cff');
     assert.ok(styles.includes(r.style) && bgs.includes(r.bg), id);
     assert.ok(['default', 'baloo', 'quicksand', 'patrick', 'mali', 'pangolin'].includes(r.font), id);
   }
-  assert.equal(theme.resolveTheme('pink').style, 'sticker');
+  assert.equal(theme.resolveTheme('pink').style, 'soft');
   assert.equal(theme.resolveTheme('pink').bg, 'hearts');
   const doc = { documentElement: { style: { setProperty() {}, removeProperty() {} }, dataset: {} }, getElementById: () => null };
   theme.applyLook(theme.resolveTheme('sky'), doc);
-  assert.equal(doc.documentElement.dataset.dstyle, 'notebook');
+  assert.equal(doc.documentElement.dataset.dstyle, 'soft');
   assert.equal(doc.documentElement.dataset.bg, 'grid');
   assert.equal(doc.documentElement.dataset.font, 'patrick');
   theme.applyLook(null, doc);
@@ -222,7 +222,7 @@ test('applyLook: ghi màu nhấn của chủ đề, data-look, gỡ về mặc �
   assert.equal(doc.documentElement.dataset.look, 'noel');
   assert.equal(props.get('--bg'), theme.THEMES.noel.palette.bg);
   theme.applyLook(null, doc);
-  assert.equal(props.get('--accent'), '#f58a1f');
+  assert.equal(props.has('--accent'), false); // theo hệ thống: theme.css quyết định màu nhấn sáng/tối
   assert.equal(doc.documentElement.dataset.look, 'system');
   assert.equal(props.has('--bg'), false);
 });
@@ -247,9 +247,9 @@ test('đã bỏ màu nhấn tuỳ chọn: apply ghi một màu cố định, ch�
   assert.equal(theme.ACCENTS, undefined);
   const props = new Map();
   theme.apply({ documentElement: { style: { setProperty: (k, v) => props.set(k, v) } } });
-  assert.equal(props.get('--accent'), '#f58a1f');
-  assert.equal(props.get('--accent2'), '#f58a1f');
-  assert.ok(ratio(props.get('--on-accent'), '#f58a1f') >= 4.3);
+  assert.equal(props.get('--accent'), '#a97145');
+  assert.equal(props.get('--accent2'), '#a97145');
+  assert.ok(ratio(props.get('--on-accent'), '#a97145') >= 4.3);
 });
 
 test('migrateLook: chuyển lựa chọn cũ (palette, frame) sang chủ đề mới, giá trị lạ về theo hệ thống', () => {
