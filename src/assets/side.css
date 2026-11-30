@@ -1,6 +1,6 @@
 /* Hoạ tiết nền cho thanh bên của cửa sổ chính, cùng bộ hoạ tiết với các trang phụ. Noel đã có tuyết riêng nên không thêm. */
 html[data-bg]:not([data-bg='none']):not([data-bg='noel']) #side::before {
-  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .4; border-radius: inherit;
 }
 html[data-bg='grid'] #side::before { background-image: linear-gradient(color-mix(in srgb, var(--text) 9%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--text) 9%, transparent) 1px, transparent 1px); background-size: calc(20px * var(--pat-k)) calc(20px * var(--pat-k)); }
 html[data-bg='dots'] #side::before { background-image: radial-gradient(color-mix(in srgb, var(--text) 16%, transparent) 1.6px, transparent 2px); background-size: calc(18px * var(--pat-k)) calc(18px * var(--pat-k)); }

@@ -1,0 +1,105 @@
+/* App Shell: Soft Atelier. Bề mặt nhám ấm; thanh tiêu đề; khay chọn app nổi; khung nội dung lùi vào.
+   Kích thước do layouts.js tính, renderer.js ghi vào biến CSS (--tb, --nav-h, --item-h, --icon, --gap-il, --padx, --pad, --side-w, --inset, --card-r, --cx --cy --cr --cb). Màu lấy từ token trong theme.css. */
+:root { --ring: var(--frame-ring, var(--bg)); }
+html, body { background: var(--bg); }
+body { background: var(--frame-bg, var(--bg)); }
+
+/* ---------- Khung nội dung: viền 1px + bóng nhẹ (vẽ ở #stage nằm ngay sau view web, cùng toạ độ và bo góc) ---------- */
+#stage { position: absolute; left: var(--cx, 0px); top: var(--cy, 0px); right: var(--cr, 0px); bottom: var(--cb, 0px); border-radius: var(--card-r, 0px); background: var(--card); box-shadow: 0 0 0 1px var(--border2), var(--frame-shadow); display: flex; align-items: center; justify-content: center; flex-direction: column; gap: var(--sp-12); text-align: center; }
+#stage .big { --sz: 72px; position: relative; }
+#stage .msg { font-size: var(--fs-section); font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
+#stage .sub { font-size: var(--fs-small); color: var(--muted); max-width: 320px; line-height: 1.6; }
+#stage .code { font: var(--fs-caption) var(--mono); color: var(--faint); }
+#stage .retry { margin-top: var(--sp-8); border: 0; border-radius: var(--r-md); padding: 0 var(--sp-16); height: 32px; background: var(--accent); color: var(--on-accent); font: 600 var(--fs-label) var(--font); cursor: pointer; transition: filter 120ms, transform 100ms; }
+#stage .retry:hover { filter: brightness(1.06); }
+#stage .retry:active { transform: scale(0.97); }
+#stage .dots { display: flex; gap: var(--sp-6); }
+#stage .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); animation: dot 1.1s infinite ease-in-out; }
+#stage .dots i:nth-child(2) { animation-delay: .15s; } #stage .dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes dot { 0%, 80%, 100% { transform: scale(.55); opacity: .4; } 40% { transform: scale(1); opacity: 1; } }
+
+/* ---------- Thanh tiêu đề: kéo được; thương hiệu và Cài đặt ở bên phải, cùng trục với traffic lights ---------- */
+#titlebar { position: absolute; left: 0; right: 0; top: 0; height: var(--tb); display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-4); padding: 0 calc(var(--inset) + 4px) 0 var(--sp-16); -webkit-app-region: drag; z-index: 3; }
+.brand { -webkit-app-region: no-drag; display: flex; align-items: baseline; padding: 0 var(--sp-6); line-height: 1; white-space: nowrap; }
+.brand .wordmark { font-size: 14px; color: var(--text); }
+.brand .ver { display: none; } /* số phiên bản nằm trong About */
+.gear { -webkit-app-region: no-drag; width: 30px; height: 30px; flex: none; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; transition: background 120ms ease-out, color 120ms ease-out; }
+.gear svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.gear:hover { background: var(--hover); color: var(--text); }
+.gear:active { transform: scale(0.96); }
+.gear.active { color: var(--text); background: var(--sel-std); }
+
+/* ---------- Khay chọn app (#side): bề mặt riêng ---------- */
+#side { position: absolute; z-index: 2; background: var(--nav); border-radius: var(--nav-r); display: flex; }
+#bar { position: relative; display: flex; gap: var(--sp-2); min-width: 0; overflow: hidden; }
+#bar::-webkit-scrollbar { display: none; }
+#spacer { display: none; }
+#collapse { display: none; }
+
+/* Dọc (thanh icon, danh sách): khay cách mép cửa sổ đúng inset, cùng mép trên với khung nội dung */
+html[data-layout='rail'] #side, html[data-layout='list'] #side { top: var(--tb); bottom: var(--inset); width: var(--side-w); left: var(--inset); flex-direction: column; -webkit-app-region: drag; }
+html[data-side='right'][data-layout='rail'] #side, html[data-side='right'][data-layout='list'] #side { left: auto; right: var(--inset); }
+html[data-layout='rail'] #bar, html[data-layout='list'] #bar { flex: 1; flex-direction: column; align-items: stretch; padding: var(--pad); overflow-y: auto; overflow-x: hidden; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 4px, #000 calc(100% - 14px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 4px, #000 calc(100% - 14px), transparent 100%); }
+
+/* Tab ngang: khay nằm trong thanh tiêu đề, sau vùng traffic lights; không kéo giãn hết chiều ngang */
+html[data-layout='tabs'] #side { top: calc((var(--tb) - var(--nav-h)) / 2); left: 84px; height: var(--nav-h); max-width: calc(100% - 84px - 190px); -webkit-app-region: no-drag; }
+html[data-layout='tabs'] #bar { flex-direction: row; align-items: center; height: 100%; padding: 0 var(--pad); overflow-x: auto; overflow-y: hidden; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 6px, #000 calc(100% - 10px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 6px, #000 calc(100% - 10px), transparent 100%); }
+html[data-fs='true'][data-layout='tabs'] #side { left: var(--inset); max-width: calc(100% - var(--inset) - 190px); }
+
+/* ---------- Mục chọn app ---------- */
+.item { -webkit-app-region: no-drag; position: relative; z-index: 1; flex: none; height: var(--item-h); display: flex; align-items: center; border-radius: 8px; cursor: pointer; transition: background 120ms ease-out; }
+.item:hover:not(.active) { background: var(--hover); }
+.item:active .sw-icon { transform: scale(0.96); }
+.sw-icon { transition: transform 100ms ease-out; }
+.item .sw-icon { --sz: var(--icon); }
+.item.handoff .sw-icon { opacity: .45; filter: grayscale(1); }
+.item.handoff .sw-icon::before { content: '↗'; position: absolute; right: -4px; bottom: -4px; width: 13px; height: 13px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 9px; font-weight: 700; line-height: 13px; text-align: center; z-index: 2; box-shadow: 0 0 0 2px var(--nav); }
+.label { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color 120ms ease-out; }
+.item:hover .label, .item.active .label { color: var(--text); }
+.item.active .label { font-weight: 600; }
+.badge { position: absolute; top: -5px; right: -6px; min-width: 15px; height: 15px; padding: 0 4px; line-height: 15px; text-align: center; background: var(--danger-solid); color: #fff; border-radius: 8px; font-size: var(--fs-badge); font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--nav); }
+.badge.pop { animation: pop 160ms ease-out; }
+@keyframes pop { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+/* Tab ngang: icon + nhãn */
+html[data-layout='tabs'] .item { gap: var(--gap-il); padding: 0 var(--padx); }
+html[data-layout='tabs'] .item .label { max-width: 150px; }
+/* Danh sách: căn trái, nhãn cắt ngắn */
+html[data-layout='list'] .item { gap: var(--gap-il); padding: 0 var(--padx); }
+html[data-layout='list'] .item .label { flex: 1; min-width: 0; text-align: left; }
+html[data-layout='list'][data-collapsed='true'] .item { justify-content: center; padding: 0; }
+/* Thanh icon: chỉ icon (tooltip là tên app), icon căn giữa */
+html[data-layout='rail'] .item { justify-content: center; border-radius: 9px; }
+html[data-layout='rail'] .label, html[data-layout='list'][data-collapsed='true'] .label { display: none; }
+
+/* Nút thu gọn của danh sách, nằm cuối khay */
+html[data-layout='list'] #collapse { display: flex; -webkit-app-region: no-drag; flex: none; margin: 0 var(--pad) var(--pad); height: 26px; align-items: center; justify-content: flex-end; padding: 0 var(--sp-8); border-radius: 7px; cursor: pointer; color: var(--muted); transition: background 120ms ease-out, color 120ms ease-out; }
+html[data-layout='list'] #collapse:hover { background: var(--hover); color: var(--text); }
+html[data-layout='list'] #collapse svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 160ms ease-out; }
+html[data-layout='list'][data-collapsed='true'] #collapse { justify-content: center; padding: 0; }
+html[data-layout='list'][data-collapsed='true'] #collapse svg { transform: rotate(180deg); }
+html[data-side='right'][data-layout='list'] #collapse svg { transform: rotate(180deg); }
+html[data-side='right'][data-layout='list'][data-collapsed='true'] #collapse svg { transform: none; }
+
+/* ---------- Ô chọn (#pill): hình thức theo kiểu ---------- */
+#pill { position: absolute; left: 0; top: 0; width: 0; height: 0; border-radius: 8px; pointer-events: none; opacity: 0; background: var(--sel-std); transition: opacity 160ms ease-out; }
+#pill.on { opacity: 1; }
+#pill.anim { transition: transform 160ms ease-out, width 160ms ease-out, height 160ms ease-out, opacity 160ms ease-out; }
+html[data-layout='rail'] #pill { border-radius: 9px; }
+/* Chuẩn: nền trung tính, không bóng, không vạch (mặc định ở trên) */
+/* Kẻ mảnh: nền trong, vạch accent 2px (dưới tab; bên trái thanh icon và danh sách) */
+html[data-skin='hairline'] #pill { background: transparent; }
+html[data-skin='hairline'] #pill::before { content: ''; position: absolute; background: var(--accent); border-radius: 2px; left: -2px; top: 6px; bottom: 6px; width: 2px; }
+html[data-side='right'][data-skin='hairline'] #pill::before { left: auto; right: -2px; }
+html[data-skin='hairline'][data-layout='tabs'] #pill::before { left: 8px; right: 8px; top: auto; bottom: -2px; width: auto; height: 2px; }
+html[data-skin='hairline'] .item.active .label { color: var(--text); }
+html[data-skin='hairline'] .gear.active { background: transparent; color: var(--accent-text); }
+/* Thẻ nổi: bề mặt chọn + viền 1px + bóng rất nhẹ (không vạch, không gradient) */
+html[data-skin='floating'] #pill { background: var(--sel-bg, var(--selected)); box-shadow: 0 0 0 1px var(--border2), var(--sel-shadow); }
+html[data-skin='floating'] .gear.active { background: var(--sel-bg, var(--selected)); box-shadow: 0 0 0 1px var(--border2), var(--sel-shadow); }
+
+/* ---------- Cửa sổ thấp: thanh dọc cuộn trong khay, không đè lên gì ---------- */
+@media (prefers-reduced-motion: reduce) { #pill.anim { transition: none; } }
+
+/* Cài đặt mở: ẩn khay chọn app (khung nội dung giành cả bề ngang). Đóng Cài đặt (nút ✕, Esc, hoặc nút Cài đặt) thì hiện lại, app đang dùng không đổi. */
+html[data-settings='true'] #side { display: none; }

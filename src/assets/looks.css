@@ -9,18 +9,23 @@ html[data-look]:not([data-look='system']) .notes, html[data-look]:not([data-look
 
 /* Hoạ tiết nền */
 html[data-bg]:not([data-bg='none']):not([data-bg='noel']) body:not(:has(#side))::before {
-  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-color: var(--border2); opacity: .55;
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-color: var(--border2); opacity: .4;
 }
 html[data-bg='grid'] body:not(:has(#side))::before { background-image: linear-gradient(var(--border2) 1px, transparent 1px), linear-gradient(90deg, var(--border2) 1px, transparent 1px); background-size: calc(28px * var(--pat-k)) calc(28px * var(--pat-k)); background-color: transparent !important; }
 html[data-bg='dots'] body:not(:has(#side))::before { background-image: radial-gradient(var(--border2) 2px, transparent 2.5px); background-size: calc(24px * var(--pat-k)) calc(24px * var(--pat-k)); background-color: transparent !important; }
-html[data-bg='hearts']:not([data-bg='none']):not([data-bg='noel']) body:not(:has(#side))::before, html[data-bg='flowers']:not([data-bg='none']):not([data-bg='noel']) body:not(:has(#side))::before, html[data-bg='tulips']:not([data-bg='none']):not([data-bg='noel']) body:not(:has(#side))::before { background-color: color-mix(in srgb, var(--accent) 15%, transparent); opacity: 1; }
+html[data-bg='hearts']:not([data-bg='none']):not([data-bg='noel']) body:not(:has(#side))::before, html[data-bg='flowers']:not([data-bg='none']):not([data-bg='noel']) body:not(:has(#side))::before, html[data-bg='tulips']:not([data-bg='none']):not([data-bg='noel']) body:not(:has(#side))::before { background-color: color-mix(in srgb, var(--accent) 5.5%, transparent); opacity: 1; }
 html[data-bg='hearts'] body:not(:has(#side))::before { -webkit-mask-image: var(--pat-hearts); mask-image: var(--pat-hearts); -webkit-mask-size: calc(72px * var(--pat-k)) calc(72px * var(--pat-k)); mask-size: calc(72px * var(--pat-k)) calc(72px * var(--pat-k)); }
 html[data-bg='flowers'] body:not(:has(#side))::before { -webkit-mask-image: var(--pat-flowers); mask-image: var(--pat-flowers); -webkit-mask-size: calc(80px * var(--pat-k)) calc(80px * var(--pat-k)); mask-size: calc(80px * var(--pat-k)) calc(80px * var(--pat-k)); }
 html[data-bg='tulips'] body:not(:has(#side))::before { -webkit-mask-image: var(--pat-tulips); mask-image: var(--pat-tulips); -webkit-mask-size: calc(80px * var(--pat-k)) calc(80px * var(--pat-k)); mask-size: calc(80px * var(--pat-k)) calc(80px * var(--pat-k)); }
 
-/* Kiểu thẻ: sticker = viền dày và bóng lệch */
+/* Kiểu thẻ: soft = viền mảnh, bóng mềm, bo vừa (Hồng, Noel, Trời) */
+html[data-dstyle='soft'] .list, html[data-dstyle='soft'] .carry, html[data-dstyle='soft'] .notes, html[data-dstyle='soft'] .form, html[data-dstyle='soft'] #card, html[data-dstyle='soft'] .now {
+  border: 1px solid color-mix(in srgb, var(--text) 16%, var(--card)); box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 8%, transparent), 0 6px 16px color-mix(in srgb, var(--text) 7%, transparent); border-radius: 14px;
+}
+html[data-dstyle='soft'] input.add, html[data-dstyle='soft'] .addtpl input { border: 1px solid color-mix(in srgb, var(--text) 18%, var(--card)); border-radius: 12px; }
+/* Kiểu thẻ: sticker = viền dày và bóng lệch (không chủ đề nào dùng mặc định, giữ cho chủ đề cũ) */
 html[data-dstyle='sticker'] .list, html[data-dstyle='sticker'] .carry, html[data-dstyle='sticker'] .notes, html[data-dstyle='sticker'] .form, html[data-dstyle='sticker'] #card {
-  border: 3px solid var(--text); box-shadow: 5px 5px 0 var(--text); border-radius: 22px 26px 20px 28px / 26px 20px 28px 22px;
+  border: 2px solid color-mix(in srgb, var(--text) 80%, var(--card)); box-shadow: 3px 3px 0 color-mix(in srgb, var(--text) 30%, transparent); border-radius: 22px 26px 20px 28px / 26px 20px 28px 22px;
 }
 html[data-dstyle='sticker'] input.add, html[data-dstyle='sticker'] .addtpl input { border: 3px solid var(--text); border-radius: 14px 18px 13px 17px / 17px 13px 18px 14px; }
 html[data-dstyle='sticker'] button.add, html[data-dstyle='sticker'] .addtpl .go, html[data-dstyle='sticker'] .carry button:not(.ghost) {

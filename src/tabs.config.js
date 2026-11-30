@@ -1,4 +1,5 @@
 // Thêm tab mới = thêm 1 entry vào mảng này, không cần sửa logic.
+// gradient: chỉ khai báo khi dải màu là một phần của logo chính thức; không có thì tile dùng màu phẳng của color.
 // icon (svg, thư mục src/icons) + color (màu nền): hiển thị trên menu trái trên menu trái.
 // disableWebAuthn: true = tắt passkey (Electron không hỗ trợ) để trang đăng nhập dùng mật khẩu/mã.
 // internalHosts: các host được điều hướng trong chính tab; link khác mở bằng trình duyệt mặc định.
@@ -52,6 +53,7 @@ module.exports = [
     partition: 'persist:MessengerWeb',
     icon: 'icons/messenger.svg',
     color: '#0084ff',
+    gradient: ['#0099ff', '#a033ff', '#ff5280'], // dải màu thuộc logo Messenger chính thức
     internalHosts: ['messenger.com', 'facebook.com', 'fb.com', 'facebook.net', 'fbcdn.net', 'fbsbx.com', 'meta.com']
   },
   {

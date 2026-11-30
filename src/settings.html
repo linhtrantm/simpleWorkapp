@@ -9,264 +9,113 @@
   <link rel="stylesheet" href="assets/patterns.css">
   <link rel="stylesheet" href="assets/fonts.css">
   <link rel="stylesheet" href="assets/noel.css">
-  <style>
-    :root { --surface: rgba(255,255,255,.035); --surface2: rgba(255,255,255,.07); }
-    @media (prefers-color-scheme: light) { :root { --surface: rgba(15,23,42,.035); --surface2: rgba(15,23,42,.07); } }
-
-    html, body { background: var(--card); }
-    body { overflow-y: auto; padding: 40px 48px 56px; background: var(--card); }
-    .page { max-width: 580px; margin: 0 auto; }
-    .page.enter > * { animation: rise .55s cubic-bezier(.2, .8, .2, 1) both; }
-    .page.enter > *:nth-child(2) { animation-delay: .04s; } .page.enter > *:nth-child(3) { animation-delay: .08s; }
-    .page.enter > *:nth-child(4) { animation-delay: .12s; } .page.enter > *:nth-child(5) { animation-delay: .16s; }
-    .page.enter > *:nth-child(6) { animation-delay: .2s; } .page.enter > *:nth-child(7) { animation-delay: .24s; }
-    .page.enter > *:nth-child(8) { animation-delay: .28s; } .page.enter > *:nth-child(9) { animation-delay: .32s; }
-    @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-
-    header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 28px; }
-    h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.025em; }
-    .sub { color: var(--muted); font-size: 12.5px; margin-top: 6px; line-height: 1.6; }
-    .close { border: 1px solid var(--border2); background: var(--surface); color: var(--muted); width: 32px; height: 32px; border-radius: 10px; cursor: pointer; font-size: 14px; transition: all .15s; }
-    .close:hover { color: var(--text); background: var(--surface2); transform: rotate(90deg); }
-    h2 { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px 2px; }
-    .section { margin-top: 34px; }
-
-    .list { background: var(--surface); border: 1px solid var(--border2); border-radius: 18px; overflow: hidden; }
-    .row { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 16px 12px 8px; border-top: 1px solid var(--border2); background: transparent; transition: background .15s, opacity .15s; }
-    .row:first-child { border-top: 0; }
-    html[data-density='compact'] .row { padding-top: 8px; padding-bottom: 8px; }
-    html[data-density='cozy'] .row { padding-top: 17px; padding-bottom: 17px; }
-    .row.dragging { opacity: .45; background: var(--surface2); }
-    .grip { width: 22px; text-align: center; color: var(--muted); font-size: 15px; letter-spacing: -2px; cursor: grab; opacity: .45; transition: opacity .15s; user-select: none; flex: none; }
-    .row:hover .grip { opacity: 1; }
-    .grip:active { cursor: grabbing; }
-    .ico { --sz: 42px; flex: none; transition: opacity .2s, filter .2s; }
-    .row.off .ico { opacity: .35; filter: grayscale(1); }
-    .name { flex: 1; font-size: 14px; font-weight: 600; }
-    .state { font-size: 11.5px; color: var(--muted); margin-right: 4px; }
-    .del { border: 0; background: transparent; color: var(--muted); cursor: pointer; font: 600 11.5px -apple-system, BlinkMacSystemFont, sans-serif; padding: 5px 9px; border-radius: 7px; margin-right: 2px; }
-    .del:hover { color: #f87171; background: rgba(248,113,113,.1); }
-    .del.confirm { color: #fff; background: #dc2626; }
-    .edit { border: 0; background: transparent; color: var(--muted); cursor: pointer; font: 600 11.5px -apple-system, BlinkMacSystemFont, sans-serif; padding: 5px 9px; border-radius: 7px; }
-    .edit:hover { color: var(--accent); background: var(--surface2); }
-    .row.editing { box-shadow: inset 3px 0 0 var(--accent); }
-    .ghost { border: 1px solid var(--border2); background: transparent; color: var(--muted); border-radius: 11px; padding: 9px 16px; font: 600 12.5px -apple-system, BlinkMacSystemFont, sans-serif; cursor: pointer; }
-    .ghost:hover { color: var(--text); }
-    .modal { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .42); padding: 24px; }
-    [hidden] { display: none !important; } /* thuộc tính hidden luôn thắng các display của lớp (decoRow, group...) */
-    .modal[hidden] { display: none; }
-    .modal .box { width: min(400px, 100%); padding: 24px; border-radius: 20px; background: var(--card); border: 1px solid var(--border2); box-shadow: 0 20px 60px rgba(0, 0, 0, .35); }
-    .modal h3 { font-size: 17px; font-weight: 800; margin-bottom: 8px; word-break: break-word; }
-    .modal p { font-size: 13.5px; line-height: 1.5; color: var(--muted); margin-bottom: 20px; }
-    .mact { display: flex; justify-content: flex-end; gap: 10px; }
-    .mact button { min-height: 38px; }
-    .danger { border: 0; border-radius: 11px; padding: 0 20px; background: #dc2626; color: #fff; font: 700 12.5px -apple-system, BlinkMacSystemFont, sans-serif; cursor: pointer; }
-    .danger:hover { filter: brightness(1.1); }
-    .removed { margin-top: 18px; }
-    .removed[hidden] { display: none; }
-    .rm { display: flex; flex-wrap: wrap; gap: 8px; }
-    .rm .chip { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 6px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border2); font-size: 13px; font-weight: 600; }
-    .rm .chip .ico { --sz: 26px; opacity: .6; }
-    .rm .chip button { border: 0; border-radius: 9px; padding: 5px 11px; background: var(--accent); color: var(--on-accent); font: 700 11.5px -apple-system, BlinkMacSystemFont, sans-serif; cursor: pointer; }
-    .switch { position: relative; width: 44px; height: 26px; flex: none; cursor: pointer; }
-    .switch input { display: none; }
-    .switch span { position: absolute; inset: 0; border-radius: 13px; background: var(--surface2); transition: background .25s; }
-    .switch span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); box-shadow: 0 0 0 1px rgba(0,0,0,.1); }
-    .switch input:checked + span { background: linear-gradient(135deg, var(--accent), var(--accent2)); }
-    .switch input:checked + span::after { transform: translateX(18px); }
-    .switch input:disabled + span { opacity: .45; cursor: not-allowed; }
-
-    .form { background: var(--surface); border: 1px solid var(--border2); border-radius: 18px; padding: 18px; display: grid; gap: 14px; }
-    .form label.f, .form .f { display: grid; gap: 6px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
-    .form input[type=text] { user-select: text; -webkit-user-select: text; background: var(--input); border: 1px solid var(--border2); border-radius: 11px; color: var(--text); padding: 10px 12px; font: 13px -apple-system, BlinkMacSystemFont, sans-serif; outline: none; transition: border-color .15s, box-shadow .15s; }
-    .form input[type=text]:focus { border-color: var(--accent);  }
-    .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
-    .swatches button { width: 28px; height: 28px; border-radius: 9px; border: 2px solid transparent; cursor: pointer; transition: transform .2s cubic-bezier(.34, 1.56, .64, 1);  }
-    .swatches button:hover { transform: scale(1.12); }
-    .swatches button.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--card) inset; }
-    .actions { display: flex; align-items: center; gap: 12px; }
-    .add { border: 0; border-radius: 11px; padding: 10px 20px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: var(--on-accent); font: 700 12.5px -apple-system, BlinkMacSystemFont, sans-serif; cursor: pointer;  transition: filter .15s, transform .15s; }
-    .add:hover { filter: brightness(1.08); transform: translateY(-1px); }
-    .err { color: #f87171; font-size: 12px; }
-
-    .seg { display: inline-flex; background: var(--surface); border: 1px solid var(--border2); border-radius: 13px; padding: 4px; gap: 4px; }
-    .seg button { border: 0; background: transparent; color: var(--muted); font: 600 12.5px -apple-system, BlinkMacSystemFont, sans-serif; padding: 8px 18px; border-radius: 10px; cursor: pointer; transition: all .2s; }
-    .seg button:hover { color: var(--text); }
-    .seg button.on { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: var(--on-accent);  }
-    .dock { display: flex; align-items: center; gap: 14px; background: var(--surface); border: 1px solid var(--border2); border-radius: 16px; padding: 16px 18px; }
-    .dock .mini, .dock .maxi { flex: none; border-radius: 28%; background: linear-gradient(150deg, var(--accent2), var(--accent));  }
-    .dock .mini { width: 16px; height: 16px; } .dock .maxi { width: 30px; height: 30px; }
-    .dock .sl { position: relative; flex: 1; height: 28px; }
-    .dock .ticks { position: absolute; left: 11px; right: 11px; top: 50%; height: 0; display: flex; justify-content: space-between; pointer-events: none; }
-    .dock .ticks i { width: 2px; height: 10px; margin-top: -5px; margin-left: -1px; border-radius: 1px; background: var(--muted); opacity: .45; }
-    .dock .ticks i:first-child { margin-left: 0; } .dock .ticks i:last-child { margin-left: -2px; }
-    .dock .lv { flex: none; width: 24px; text-align: right; font: 600 12px var(--mono); color: var(--muted); }
-    #level { -webkit-appearance: none; appearance: none; position: relative; z-index: 1; width: 100%; height: 28px; background: transparent; outline: none; cursor: pointer; --pct: 60%; }
-    #level::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) var(--pct), var(--surface2) var(--pct)); }
-    #level::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.12); transition: transform .15s cubic-bezier(.34, 1.56, .64, 1); }
-    #level:active::-webkit-slider-thumb { transform: scale(1.12); }
-    #modeGroup[hidden] { display: none; }
-    .frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px; }
-    .frame { border: 2px solid transparent; background: transparent; border-radius: 12px; padding: 4px; cursor: pointer; color: var(--muted); font: 600 11px -apple-system, BlinkMacSystemFont, sans-serif; display: grid; gap: 6px; justify-items: center; }
-    .frame:hover { color: var(--text); }
-    .frame.on { border-color: var(--accent); color: var(--text); }
-    .frame .pv { width: 100%; height: 46px; border-radius: 8px; border: 1px solid var(--border2); display: grid; grid-template-columns: 30% 1fr; overflow: hidden; background: var(--card); }
-    .frame .pv i { display: block; }
-    .frame .pv.lay-tabs { grid-template-columns: 1fr; grid-template-rows: 30% 1fr; }
-    .frame .pv.lay-list { grid-template-columns: 42% 1fr; }
-    .frame .pv u { display: block; height: 4px; margin: 4px 5px 0; border-radius: 2px; background: color-mix(in srgb, var(--text) 38%, transparent); text-decoration: none; }
-    .frame .pv .rail u { height: 10px; margin: 5px 11px 0; border-radius: 4px; }
-    .frame .pv .tabsrow { display: flex; gap: 4px; align-items: center; padding: 0 6px; background: color-mix(in srgb, var(--accent) 22%, var(--card)); }
-    .frame .pv .tabsrow u { width: 16px; height: 5px; margin: 0; }
-    .frame .pv .body { background: var(--card); }
-    .frame .pv .side { background: color-mix(in srgb, var(--accent) 22%, var(--card)); }
-    .frame .pv.conic i { background: conic-gradient(#f43f5e, #f59e0b, #84cc16, #06b6d4, #6366f1, #d946ef, #f43f5e); }
-    .mix { margin-top: 14px; padding: 16px; border: 1px solid var(--border2); border-radius: 14px; background: var(--surface); display: grid; gap: 12px; max-width: 420px; }
-    .mix[hidden] { display: none; }
-    .hint { display: block; margin-top: 5px; font-size: 11.5px; line-height: 1.5; color: var(--muted); font-weight: 400; }
-    .decoRow { display: grid; gap: 8px; }
-    .decoLabel { font-size: 11.5px; color: var(--muted); font-weight: 600; }
-    .pats { display: flex; flex-wrap: wrap; gap: 6px; }
-    .pats button { min-height: 34px; border: 1px solid var(--border2); background: var(--input); color: var(--text); border-radius: 10px; padding: 0 12px; font: 600 12.5px -apple-system, BlinkMacSystemFont, sans-serif; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-    .pats button:hover { border-color: var(--accent); }
-    .pats button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-    .pats .g { font-size: 15px; line-height: 1; }
-    .mix label.dens { grid-template-columns: 52px 1fr 64px; }
-    #patDens { background: var(--border2); }
-    .mix label.dens output { font-family: inherit; font-size: 11.5px; }
-    .mix .top { display: flex; align-items: center; gap: 12px; }
-    .mix .sw { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border2); flex: none; }
-    .mix input[type=text] { width: 110px; user-select: text; -webkit-user-select: text; background: var(--input); border: 1px solid var(--border2); border-radius: 9px; color: var(--text); padding: 8px 10px; font: 13px var(--mono); outline: none; }
-    .mix input[type=text]:focus { border-color: var(--accent); }
-    .mix label { display: grid; grid-template-columns: 52px 1fr 34px; align-items: center; gap: 10px; font-size: 11.5px; color: var(--muted); font-weight: 600; }
-    .mix label output { text-align: right; font-family: var(--mono); }
-    .mix input[type=range] { -webkit-appearance: none; appearance: none; height: 10px; border-radius: 5px; outline: none; }
-    .mix input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid rgba(0,0,0,.35); cursor: pointer; }
-    .group { display: grid; gap: 16px; }
-
-    footer { margin-top: 40px; color: var(--muted); font-size: 11.5px; display: flex; align-items: center; gap: 10px; }
-    footer .wordmark { font-size: 13px; color: var(--text); }
-  </style>
+  <link rel="stylesheet" href="assets/settings.css">
 </head>
 <body>
   <div class="modal" id="modal" hidden>
     <div class="box" role="dialog" aria-modal="true" aria-labelledby="mTitle">
       <h3 id="mTitle"></h3>
       <p id="mBody"></p>
-      <div class="mact"><button class="ghost" id="mNo"></button><button class="danger" id="mYes"></button></div>
+      <div class="mact"><button class="btn" id="mNo"></button><button class="btn danger" id="mYes"></button></div>
     </div>
   </div>
-  <div class="page enter" id="page">
-    <header>
-      <div>
-        <h1 data-i18n="settings">Cài đặt</h1>
-        <p class="sub" data-i18n="settingsSub">Chọn app muốn hiển thị trên thanh bên.</p>
-      </div>
-      <button class="close" id="close" data-i18n-title="close" title="Đóng">✕</button>
-    </header>
-    <div>
-      <h2 data-i18n="appsHeading">Ứng dụng</h2>
-      <div class="list" id="list"></div>
-      <div class="removed" id="removedBox" hidden>
-        <h2 data-i18n="removedHeading">Ứng dụng đã xoá</h2>
-        <div class="rm" id="removedList"></div>
-      </div>
-    </div>
-    <div class="section">
-      <h2 id="formHeading">Thêm app</h2>
-      <div class="form">
-        <label class="f"><span data-i18n="nameLabel">Tên app</span><input type="text" id="app-name" data-i18n-placeholder="namePlaceholder" placeholder="Ví dụ: Gmail" maxlength="24" autocomplete="off"></label>
-        <label class="f"><span data-i18n="urlLabel">Địa chỉ web (URL)</span><input type="text" id="app-url" placeholder="https://mail.google.com" autocomplete="off" spellcheck="false"></label>
-        <label class="f"><span data-i18n="authLabel">Tên miền đăng nhập thêm</span><input type="text" id="app-auth" data-i18n-placeholder="authPlaceholder" placeholder="Không bắt buộc, ví dụ: auth.congty.vn" autocomplete="off" spellcheck="false"><small class="hint" data-i18n="authHint"></small></label>
-        <div class="f"><span data-i18n="colorLabel">Màu icon</span><div class="swatches" id="swatches"></div></div>
-        <div class="actions"><button class="add" id="add">Thêm app</button><button class="ghost" id="cancelEdit" hidden>Huỷ</button><span class="err" id="err"></span></div>
-      </div>
-    </div>
-    <div class="section">
-      <h2 data-i18n="notifHeading">Thông báo</h2>
-      <div class="list">
-        <div class="row" style="padding-left:16px">
-          <div class="name" data-i18n="notifSound">Âm thanh thông báo</div>
-          <label class="switch"><input type="checkbox" id="notif-sound"><span></span></label>
+  <div class="wrap" id="page">
+    <nav class="snav" id="snav" aria-label="Cài đặt">
+      <button class="ni on" data-pane="apps" data-i18n-title="navApps" title="Ứng dụng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span data-i18n="navApps">Ứng dụng</span></button>
+      <button class="ni" data-pane="look" data-i18n-title="navLook" title="Giao diện"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M12 3.5a8.5 8.5 0 0 1 0 17" fill="currentColor" fill-opacity=".18"/></svg><span data-i18n="navLook">Giao diện</span></button>
+      <button class="ni" data-pane="notif" data-i18n-title="navNotif" title="Thông báo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span data-i18n="navNotif">Thông báo</span></button>
+      <button class="ni" data-pane="update" data-i18n-title="navUpdate" title="Cập nhật"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg><span data-i18n="navUpdate">Cập nhật</span></button>
+      <button class="ni" data-pane="general" data-i18n-title="navGeneral" title="Chung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg><span data-i18n="navGeneral">Chung</span></button>
+    </nav>
+    <main class="smain" id="smain">
+      <button class="close" id="close" data-i18n-title="close" title="Đóng" aria-label="Đóng"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+
+      <section class="pane on" data-pane="apps">
+        <header><h1 data-i18n="navApps">Ứng dụng</h1><p class="sub" data-i18n="settingsSub">Chọn app muốn hiển thị trên thanh bên.</p></header>
+        <div class="sgroup" id="list"></div>
+        <div class="removed" id="removedBox" hidden>
+          <h2 data-i18n="removedHeading">Ứng dụng đã xoá</h2>
+          <div class="rm" id="removedList"></div>
         </div>
-      </div>
-      <h2 style="margin-top:26px" data-i18n="runHeading">Chạy nền để nhận tin</h2>
-      <div class="list">
-        <div class="row" style="padding-left:16px">
-          <div class="name" data-i18n="keepAc">Khi cắm sạc: giữ app chạy liên tục</div>
-          <label class="switch"><input type="checkbox" id="keep-ac"><span></span></label>
+        <h2 class="gap" id="formHeading">Thêm app</h2>
+        <div class="sgroup form">
+          <label class="f"><span data-i18n="nameLabel">Tên app</span><input type="text" id="app-name" data-i18n-placeholder="namePlaceholder" placeholder="Ví dụ: Gmail" maxlength="24" autocomplete="off"></label>
+          <label class="f"><span data-i18n="urlLabel">Địa chỉ web (URL)</span><input type="text" id="app-url" placeholder="https://mail.google.com" autocomplete="off" spellcheck="false"></label>
+          <label class="f"><span data-i18n="authLabel">Tên miền đăng nhập thêm</span><input type="text" id="app-auth" data-i18n-placeholder="authPlaceholder" placeholder="Không bắt buộc, ví dụ: auth.congty.vn" autocomplete="off" spellcheck="false"><small class="hint" data-i18n="authHint"></small></label>
+          <div class="f"><span data-i18n="colorLabel">Màu icon</span><div class="swatches" id="swatches"></div></div>
+          <div class="actions"><button class="btn primary" id="add">Thêm app</button><button class="btn" id="cancelEdit" hidden>Huỷ</button><span class="err" id="err"></span></div>
         </div>
-        <div class="row" style="padding-left:16px">
-          <div class="name" data-i18n="keepBattery">Khi chạy pin: vẫn giữ app chạy</div>
-          <label class="switch"><input type="checkbox" id="keep-battery"><span></span></label>
+      </section>
+
+      <section class="pane" data-pane="look">
+        <header><h1 data-i18n="navLook">Giao diện</h1><p class="sub" data-i18n="subLook">Cá nhân hoá không gian làm việc.</p></header>
+        <h2 data-i18n="grpNav">Bố cục điều hướng</h2>
+        <div class="pgrid g3" id="layouts"></div>
+        <h2 class="gap" data-i18n="grpDisplay">Hiển thị</h2>
+        <div class="sgroup">
+          <div class="srow"><div class="lbl" data-i18n="skinLabel">Kiểu</div><div class="ctl seg" id="skins" role="group"></div></div>
+          <div class="srow" id="sideRow"><div class="lbl" data-i18n="sideLabel">Vị trí thanh bên</div><div class="ctl seg" id="sides" role="group"></div></div>
+          <div class="srow" id="densRow"><div class="lbl" data-i18n="densityLabel">Mật độ</div><div class="ctl seg" id="densities" role="group"></div></div>
+          <div class="srow"><div class="lbl" data-i18n="shapeLabel">Hình icon</div><div class="ctl seg" id="shapes" role="group"></div></div>
+          <div class="srow" id="sizeSection"><div class="lbl" data-i18n="sizeHeading">Kích thước icon</div>
+            <div class="ctl slider"><input type="range" id="level" min="1" max="6" step="1" value="4" aria-label="Kích thước icon"><span class="lv" id="lv">4</span></div>
+          </div>
         </div>
-        <div class="row" style="padding-left:16px">
-          <div class="name" data-i18n="reloadWake">Khi mở máy lại: tải tin nhắn về</div>
-          <label class="switch"><input type="checkbox" id="reload-wake"><span></span></label>
+        <h2 class="gap" data-i18n="lookHeading">Chủ đề</h2>
+        <div class="pgrid themes" id="looks"></div>
+        <div class="sgroup mixwrap" id="lookMix" hidden></div>
+        <div class="sgroup" id="lookDeco" hidden>
+          <div class="srow"><div class="lbl" data-i18n="patLabel">Hình nền</div><div class="ctl seg" id="pats" role="group"></div></div>
+          <div class="srow"><div class="lbl" data-i18n="patDensity">Mật độ</div><div class="ctl slider"><input type="range" id="patDens" min="1" max="5" step="1" aria-label="Mật độ hoạ tiết"><output id="patDensOut" class="lv"></output></div></div>
         </div>
-      </div>
-    </div>
-    <div class="section">
-      <h2 data-i18n="updHeading">Cập nhật</h2>
-      <div class="list">
-        <div class="row" style="padding-left:16px">
-          <div class="name"><div id="upd-status"></div><div class="state" id="upd-sub" style="margin:2px 0 0"></div></div>
-          <button class="add" id="upd-btn"></button>
+        <div class="sgroup" id="modeGroup" style="margin-top:10px">
+          <div class="srow"><div class="lbl" data-i18n="modeLabel">Chế độ màu</div><div class="ctl seg" id="themes" role="group">
+            <button data-theme="system" data-i18n="themeSystem">Tự động</button>
+            <button data-theme="light" data-i18n="themeLight">Sáng</button>
+            <button data-theme="dark" data-i18n="themeDark">Tối</button>
+          </div></div>
         </div>
-        <div class="row" style="padding-left:16px">
-          <div class="name" data-i18n="updAuto">Tự kiểm tra bản mới</div>
-          <label class="switch"><input type="checkbox" id="upd-auto"><span></span></label>
+      </section>
+
+      <section class="pane" data-pane="notif">
+        <header><h1 data-i18n="navNotif">Thông báo</h1><p class="sub" data-i18n="subNotif">Âm thanh và cách app giữ kết nối khi chạy nền.</p></header>
+        <h2 data-i18n="grpNotify">Thông báo</h2>
+        <div class="sgroup">
+          <div class="srow"><div class="lbl" data-i18n="notifSound">Âm thanh thông báo</div><label class="switch ctl"><input type="checkbox" id="notif-sound"><span></span></label></div>
         </div>
-      </div>
-    </div>
-    <div class="section">
-      <h2 data-i18n="layoutHeading">Bố cục</h2>
-      <div class="frames" id="layouts"></div>
-      <div class="decoRow" style="margin-top:16px"><span class="decoLabel" data-i18n="skinLabel">Kiểu</span><div class="pats" id="skins"></div></div>
-      <div class="decoRow" id="sideRow" style="margin-top:14px"><span class="decoLabel" data-i18n="sideLabel">Vị trí thanh bên</span><div class="pats" id="sides"></div></div>
-      <div class="decoRow" id="densRow" style="margin-top:14px"><span class="decoLabel" data-i18n="densityLabel">Mật độ</span><div class="pats" id="densities"></div></div>
-      <div class="decoRow" style="margin-top:14px"><span class="decoLabel" data-i18n="shapeLabel">Hình icon</span><div class="pats" id="shapes"></div></div>
-    </div>
-    <div class="section" id="sizeSection">
-      <h2 data-i18n="sizeHeading">Kích thước icon</h2>
-      <div class="dock">
-        <span class="mini"></span>
-        <div class="sl">
-          <input type="range" id="level" min="1" max="6" step="1" value="4">
-          <div class="ticks"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <h2 class="gap" data-i18n="runHeading">Chạy nền để nhận tin</h2>
+        <div class="sgroup">
+          <div class="srow"><div class="lbl" data-i18n="keepAc">Khi cắm sạc: giữ app chạy liên tục</div><label class="switch ctl"><input type="checkbox" id="keep-ac"><span></span></label></div>
+          <div class="srow"><div class="lbl" data-i18n="keepBattery">Khi chạy pin: vẫn giữ app chạy</div><label class="switch ctl"><input type="checkbox" id="keep-battery"><span></span></label></div>
+          <div class="srow"><div class="lbl" data-i18n="reloadWake">Khi mở máy lại: tải tin nhắn về</div><label class="switch ctl"><input type="checkbox" id="reload-wake"><span></span></label></div>
         </div>
-        <span class="maxi"></span>
-        <span class="lv" id="lv">4</span>
-      </div>
-    </div>
-    <div class="section">
-      <h2 data-i18n="lookHeading">Chủ đề</h2>
-      <div class="frames" id="looks"></div>
-      <div class="mix" id="lookMix" hidden></div>
-      <div class="mix" id="lookDeco" hidden>
-        <div class="decoRow"><span class="decoLabel" data-i18n="patLabel">Hình nền</span><div class="pats" id="pats"></div></div>
-        <label class="dens"><span data-i18n="patDensity">Mật độ</span><input type="range" id="patDens" min="1" max="5" step="1"><output id="patDensOut"></output></label>
-      </div>
-      <div class="group" id="modeGroup" style="margin-top:18px">
-        <div class="seg" id="themes">
-          <button data-theme="system" data-i18n="themeSystem">Tự động</button>
-          <button data-theme="light" data-i18n="themeLight">Sáng</button>
-          <button data-theme="dark" data-i18n="themeDark">Tối</button>
+      </section>
+
+      <section class="pane" data-pane="update">
+        <header><h1 data-i18n="navUpdate">Cập nhật</h1><p class="sub" data-i18n="subUpdate">Kiểm tra và cài bản mới của simpleWork.</p></header>
+        <div class="sgroup">
+          <div class="srow"><div class="lbl"><div id="upd-status"></div><div class="support" id="upd-sub"></div></div><button class="btn primary ctl" id="upd-btn"></button></div>
+          <div class="srow"><div class="lbl" data-i18n="updAuto">Tự kiểm tra bản mới</div><label class="switch ctl"><input type="checkbox" id="upd-auto"><span></span></label></div>
         </div>
-      </div>
-    </div>
-    <div class="section">
-      <h2 data-i18n="langHeading">Ngôn ngữ</h2>
-      <div class="seg" id="langs">
-        <button data-lang="vi">Tiếng Việt</button>
-        <button data-lang="en">English</button>
-      </div>
-    </div>
-    <footer><span class="wordmark"><span>simple</span><span class="soft">Work</span></span><span id="ver"></span></footer>
+      </section>
+
+      <section class="pane" data-pane="general">
+        <header><h1 data-i18n="navGeneral">Chung</h1><p class="sub" data-i18n="subGeneral">Ngôn ngữ và thông tin về ứng dụng.</p></header>
+        <h2 data-i18n="grpLanguage">Ngôn ngữ</h2>
+        <div class="sgroup"><div class="srow"><div class="lbl" data-i18n="langHeading">Ngôn ngữ</div><div class="ctl seg" id="langs" role="group"><button data-lang="vi">Tiếng Việt</button><button data-lang="en">English</button></div></div></div>
+        <h2 class="gap" data-i18n="aboutHeading">Giới thiệu</h2>
+        <div class="sgroup">
+          <div class="srow about"><img src="assets/app-icon.png" alt="" width="32" height="32"><div class="lbl"><div class="wordmark"><span>simple</span><span class="soft">Work</span></div></div></div>
+          <div class="srow"><div class="lbl" data-i18n="verLabel">Phiên bản</div><div class="ctl meta" id="ver2"></div></div>
+          <div class="srow"><div class="lbl" data-i18n="devLabel">Phát triển bởi</div><div class="ctl meta">SimpleSoft</div></div>
+        </div>
+        <span id="ver" hidden></span>
+      </section>
+    </main>
   </div>
+  <script src="ui-icons.js"></script>
   <script src="icon-art.js"></script>
   <script src="i18n.js"></script>
-  <script src="fx.js"></script>
   <script src="theme.js"></script>
   <script src="settings-page.js"></script>
 </body>

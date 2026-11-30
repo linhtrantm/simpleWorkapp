@@ -9,6 +9,14 @@ let last = null; // state gần nhất, dùng để vẽ lại khi đổi kích 
 let pillAnimated = false;
 
 gear.addEventListener('mousedown', () => window.simpleWork.toggleSettings());
+gear.tabIndex = 0;
+gear.setAttribute('role', 'button');
+gear.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    window.simpleWork.toggleSettings();
+  }
+});
 document.getElementById('collapse').addEventListener('mousedown', () => last && window.simpleWork.setListCollapsed(!(last.ui && last.ui.collapsed)));
 
 function gradientFor(color) {
@@ -19,6 +27,15 @@ function createItem(t) {
   const item = document.createElement('div');
   item.className = 'item';
   item.title = t.name;
+  item.tabIndex = 0;
+  item.setAttribute('role', 'button');
+  item.setAttribute('aria-label', t.name);
+  item.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      window.simpleWork.select(t.id);
+    }
+  });
   // mousedown thay vì click: không bị huỷ nếu DOM đổi giữa lúc nhấn và nhả
   item.addEventListener('mousedown', (e) => {
     if (e.button === 0) window.simpleWork.select(t.id);
@@ -115,28 +132,31 @@ function render(state) {
 
   swTheme.applySkin(state.skin, state.density, document);
   swTheme.applyIconShape(state.iconShape, document);
-  document.documentElement.dataset.side = ui.side || 'left';
-  document.documentElement.dataset.layout = ui.layout || 'rail';
-  document.documentElement.dataset.collapsed = ui.collapsed ? 'true' : 'false';
-  const root = document.documentElement.style;
-  root.setProperty('--row-h', (ui.rowH || 0) + 'px');
-  // Màn hình chờ nằm đúng sau thẻ nội dung (cùng công thức với contentRect trong layouts.js, độc lập cỡ cửa sổ nên không cần vẽ lại khi kéo giãn)
-  const inset = ui.inset || 0;
-  const rightBar = ui.side === 'right' ? ui.width : 0;
-  const leftBar = ui.side === 'right' ? 0 : ui.width;
-  root.setProperty('--cx', leftBar + inset + 'px');
-  root.setProperty('--cy', ui.top + Math.max(inset, ui.topStrip || 0) + 'px');
-  root.setProperty('--cr', rightBar + inset + 'px');
-  root.setProperty('--cb', inset + 'px');
-  root.setProperty('--card-r', (ui.radius || 0) + 'px');
-  root.setProperty('--side-w', ui.width + 'px');
-  root.setProperty('--icon', ui.icon + 'px');
-  root.setProperty('--glyph', ui.glyph + 'px');
-  root.setProperty('--label-display', ui.label ? 'block' : 'none');
-  root.setProperty('--top', ui.top + 'px');
-  root.setProperty('--brand-display', ui.width >= 74 ? 'inline-flex' : 'none');
+  const de = document.documentElement;
+  de.dataset.side = ui.side || 'left';
+  de.dataset.layout = ui.layout || 'rail';
+  de.dataset.collapsed = ui.collapsed ? 'true' : 'false';
+  de.dataset.fs = state.fullscreen ? 'true' : 'false';
+  de.dataset.settings = state.settingsOpen ? 'true' : 'false';
+  // Kích thước do layouts.js tính (một nguồn duy nhất cho cả view web lẫn màn hình chờ)
+  const root = de.style;
+  const px = (n) => n + 'px';
+  root.setProperty('--tb', px(ui.tb));
+  root.setProperty('--inset', px(ui.inset));
+  root.setProperty('--card-r', px(ui.radius));
+  root.setProperty('--nav-r', px(ui.navRadius));
+  root.setProperty('--nav-h', px(ui.navH));
+  root.setProperty('--item-h', px(ui.itemH));
+  root.setProperty('--icon', px(ui.icon));
+  root.setProperty('--gap-il', px(ui.gap));
+  root.setProperty('--padx', px(ui.padX));
+  root.setProperty('--pad', px(ui.pad));
+  root.setProperty('--side-w', px(ui.width));
+  root.setProperty('--cx', px(ui.cx));
+  root.setProperty('--cy', px(ui.cy));
+  root.setProperty('--cr', px(ui.cr));
+  root.setProperty('--cb', px(ui.cb));
   ver.textContent = state.version ? 'v' + state.version : '';
-  root.setProperty('--label-size', (ui.labelSize || 9.5) + 'px');
 
   const ids = new Set(tabs.map((t) => t.id));
   for (const [id, entry] of items) {
@@ -157,6 +177,8 @@ function render(state) {
     if (anchor !== entry.item) bar.insertBefore(entry.item, anchor || null);
     const active = t.local ? !!dayOpen : !settingsOpen && t.id === activeId;
     entry.item.classList.toggle('active', active);
+    if (active) entry.item.setAttribute('aria-current', 'page');
+    else entry.item.removeAttribute('aria-current');
     entry.item.classList.toggle('handoff', handedOff.has(t.id));
     if (active) activeEl = entry.item;
     entry.badge.hidden = !(t.unread > 0);

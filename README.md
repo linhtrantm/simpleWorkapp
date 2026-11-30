@@ -2,7 +2,7 @@
 
 App desktop macOS (Electron) gom Zalo, WhatsApp, Teams, Messenger, Claude và các web app tuỳ ý vào một cửa sổ. Mỗi app có phiên đăng nhập riêng, giữ nguyên qua các lần mở và các lần cập nhật.
 
-Phiên bản hiện tại: **1.12.0** (macOS, Apple Silicon).
+Phiên bản hiện tại: **1.13.0** (macOS, Apple Silicon).
 
 ## Tính năng
 
@@ -39,7 +39,7 @@ Nếu chạy trong terminal của VSCode mà app crash ngay, thử `env -u ELECT
 npm run dist
 ```
 
-Kết quả: `dist/simpleWork-1.12.0-build<N>-arm64.dmg`. Mỗi lần `npm run dist` số build `<N>` tự tăng (lưu trong `build/build-number.json`), hiện ở cửa sổ About và Finder > Get Info (ví dụ `Version 1.2.0 (7)`). Cài đè vào Applications để cập nhật. `appId` (`com.simplesoft.simplework`) giữ nguyên nên phiên đăng nhập không mất.
+Kết quả: `dist/simpleWork-1.13.0-build<N>-arm64.dmg`. Mỗi lần `npm run dist` số build `<N>` tự tăng (lưu trong `build/build-number.json`), hiện ở cửa sổ About và Finder > Get Info (ví dụ `Version 1.2.0 (7)`). Cài đè vào Applications để cập nhật. `appId` (`com.simplesoft.simplework`) giữ nguyên nên phiên đăng nhập không mất.
 
 App được ký **ad-hoc**, chưa có Apple Developer ID nên chưa notarize. Ký ad-hoc là điều kiện để macOS đưa app vào mục Thông báo. Lần đầu mở nếu bị Gatekeeper chặn: chuột phải vào app > Open, hoặc `xattr -cr /Applications/simpleWork.app`.
 
@@ -119,7 +119,7 @@ src/
   settings.html, settings-page.js  trang Cài đặt
   about.html/js, handoff.html/js, splash.html/js  hộp About, trang mở trong trình duyệt, màn hình chờ
   icons/             icon app web
-  assets/            theme.css, looks.css, side.css, layouts.css, noel.css, patterns.css, fonts.css, fonts/, logo, icon menu bar
+  assets/            theme.css (design tokens), shell.css, looks.css, side.css, noel.css, patterns.css, fonts.css, fonts/, logo, icon menu bar
 scripts/
   build.js           tăng số build rồi build .dmg
   release.js         đăng release lên GitHub
@@ -140,7 +140,7 @@ Ba thiết lập độc lập với chủ đề màu, chọn trong Cài đặt >
 
 Trang Cài đặt chỉ hiện thiết lập có tác dụng với bố cục đang chọn: Thanh icon có thanh trượt Kích thước icon và vị trí thanh bên (không có Mật độ); Danh sách có vị trí thanh bên và Mật độ; Tab ngang chỉ có Mật độ (không có vị trí thanh bên). Kiểu và Hình icon dùng chung cho cả ba.
 
-CSS nằm ở `assets/layouts.css` (theo thuộc tính `data-layout`, `data-skin`, `data-density` trên `<html>`), phần kiểu cho trang phụ ở cuối `assets/looks.css`.
+CSS nằm ở `assets/shell.css` (theo thuộc tính `data-layout`, `data-skin`, `data-density` trên `<html>`), phần kiểu cho trang phụ ở cuối `assets/looks.css`.
 
 ## Giao diện và font
 

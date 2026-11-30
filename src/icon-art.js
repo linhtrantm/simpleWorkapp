@@ -22,11 +22,17 @@
   function node(t) {
     const white = t.tile === 'white';
     const wrap = document.createElement('div');
-    wrap.className = 'sw-icon';
+    wrap.className = 'sw-icon' + (white ? ' white' : '');
     wrap.style.setProperty('--glow', t.color);
+    // Nền tile: màu phẳng của thương hiệu; chỉ dùng dải màu khi đó là một phần logo chính thức (Messenger). Không bóng, không vệt sáng.
+    const stops = Array.isArray(t.gradient) && t.gradient.length >= 2 ? t.gradient : null; // chỉ khi gradient là một phần của logo chính thức (Messenger)
+    const gid = 'swg' + ++counter;
+    const defs = stops && !white
+      ? `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">${stops.map((c, i) => `<stop offset="${Math.round((i / (stops.length - 1)) * 100)}%" stop-color="${c}"/>`).join('')}</linearGradient></defs>`
+      : '';
     wrap.innerHTML =
-      `<svg viewBox="0 0 100 100" aria-hidden="true">` +
-      `<path d="${SQUIRCLE}" fill="${white ? '#ffffff' : t.color}"/>` +
+      `<svg viewBox="0 0 100 100" aria-hidden="true">${defs}` +
+      `<path d="${SQUIRCLE}" fill="${white ? '#ffffff' : defs ? `url(#${gid})` : t.color}"/>` +
       (white ? `<path d="${SQUIRCLE}" fill="none" stroke="rgba(0,0,0,.14)" stroke-width="1.4" transform="translate(.7 .7) scale(.986)"/>` : '') +
       `</svg>`;
     if (t.art) {

@@ -43,7 +43,8 @@ function row(task) {
   const r = el('div', 'row' + (task.status === 'done' ? ' done' : ''));
   r.dataset.id = task.id;
   if (task.status !== 'done') {
-    const g = el('span', 'grip', '⋮⋮');
+    const g = el('span', 'grip');
+    g.innerHTML = swUi.svg('grip');
     g.addEventListener('mousedown', () => (r.draggable = true));
     r.addEventListener('dragend', () => (r.draggable = false));
     r.appendChild(g);
@@ -98,15 +99,17 @@ function row(task) {
   } else if (task.status !== 'done') {
     if (task.state === 'paused') r.classList.add('paused');
     if (task.trackedMs >= 60000) r.appendChild(el('span', 'tag', T('dayMinutes', { min: mins(task.trackedMs) })));
-    const play = el('button', 'play', task.state === 'paused' ? T('dayPausedTag') + ' ▶' : T('dayStart') + ' ▶');
+    const play = el('button', 'play', task.state === 'paused' ? T('dayPausedTag') : T('dayStart'));
     play.addEventListener('click', () => start(task.id));
     r.appendChild(play);
   }
-  const more = el('button', 'more', '›');
+  const more = el('button', 'more');
+  more.innerHTML = swUi.svg('chevronRight');
   more.title = T('dayDetail');
   more.addEventListener('click', () => openDrawer(task.id));
   r.appendChild(more);
-  const del = el('button', 'del', '✕');
+  const del = el('button', 'del');
+    del.innerHTML = swUi.svg('close');
   del.title = T('dayDelete');
   del.addEventListener('click', () => apply(window.dayTask.remove(task.id)));
   r.appendChild(del);
@@ -147,7 +150,8 @@ function renderTemplates(s) {
     const chips = el('div', 'days');
     renderDayChips(chips, new Set(t.days));
     r.appendChild(chips);
-    const del = el('button', 'del', '✕');
+    const del = el('button', 'del');
+    del.innerHTML = swUi.svg('close');
     del.title = T('dayDelete');
     del.addEventListener('click', () => apply(window.dayTask.removeTemplate(t.id)));
     r.appendChild(del);
@@ -293,7 +297,12 @@ function render() {
       todo.appendChild(box);
     }
   });
-  if (!s.todo.length) todo.appendChild(el('div', 'empty', s.stats.total ? T('dayAllDone') : s.isToday ? T('dayEmpty') : T('dayEmptyFuture')));
+  if (!s.todo.length) {
+    const empty = el('div', 'empty');
+    empty.innerHTML = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="16"/><path d="M17 24.5l5 5 9-10"/></svg>';
+    empty.appendChild(el('div', 'empty-t', s.stats.total ? T('dayAllDone') : s.isToday ? T('dayEmpty') : T('dayEmptyFuture')));
+    todo.appendChild(empty);
+  }
   const done = $('done');
   done.textContent = '';
   $('doneLabel').textContent = T('dayDoneGroup', { n: s.done.length });
@@ -378,7 +387,8 @@ function renderSubs(t, full) {
       if (v && v !== sb.title) apply(window.dayTask.subRename(t.id, sb.id, v));
       else title.textContent = sb.title;
     });
-    const del = el('button', 'sdel', '✕');
+    const del = el('button', 'sdel');
+    del.innerHTML = swUi.svg('close');
     del.title = T('dayDelete');
     del.addEventListener('click', () => apply(window.dayTask.subRemove(t.id, sb.id)));
     row.append(tick, title, del);
