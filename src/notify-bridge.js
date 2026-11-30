@@ -16,7 +16,8 @@ contextBridge.exposeInMainWorld('__swNotify', {
     ipcRenderer.send('notify:show', { id, title, body });
     return id;
   },
-  forget: (id) => listeners.delete(id)
+  forget: (id) => listeners.delete(id),
+  asked: () => ipcRenderer.send('notify:asked')
 });
 
 webFrame.executeJavaScript(`(() => {
@@ -38,7 +39,7 @@ webFrame.executeJavaScript(`(() => {
       setTimeout(() => { const ev = new Event('show'); if (typeof this.onshow === 'function') this.onshow(ev); this.dispatchEvent(ev); }, 0);
     }
     close() { bridge.forget(this._id); }
-    static requestPermission(cb) { if (typeof cb === 'function') cb('granted'); return Promise.resolve('granted'); }
+    static requestPermission(cb) { try { bridge.asked(); } catch (e) {} if (typeof cb === 'function') cb('granted'); return Promise.resolve('granted'); }
     static get permission() { return 'granted'; }
     static get maxActions() { return 0; }
   }

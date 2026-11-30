@@ -42,4 +42,9 @@ test('cleanExtra: chuẩn hoá tên miền người dùng nhập, bỏ mục sai
   assert.equal(a.cleanExtra(many).length, 10);
 });
 
+test('needsKeepAlive: Outlook, Teams, Microsoft 365 cần chạy nền; host khác thì không', () => {
+  for (const h of ['outlook.office.com', 'outlook.live.com', 'outlook.office365.com', 'www.office.com', 'teams.microsoft.com', 'microsoft365.com']) assert.equal(a.needsKeepAlive(h), true, h);
+  for (const h of ['example.com', 'notoutlook.com', 'outlook.office.com.evil.com', 'chatgpt.com', '', null]) assert.equal(a.needsKeepAlive(h), false, String(h));
+});
+
 console.log(`\n${passed} test đạt${process.exitCode ? ', CÓ TEST LỖI' : ''}`);

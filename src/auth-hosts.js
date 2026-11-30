@@ -40,4 +40,11 @@ function cleanExtra(input) {
   return out;
 }
 
-module.exports = { PRESETS, looksLikeLogin, presetHosts, cleanExtra };
+// Dịch vụ web nặng (Outlook, Teams...) chỉ chạy nền và báo tin khi trình duyệt còn vẽ khung hình, nên cần giữ chúng "hiện" dưới app đang xem (keepAlive).
+const KEEPALIVE = /(^|\.)(outlook\.office\.com|outlook\.office365\.com|outlook\.live\.com|outlook\.cloud\.microsoft|office\.com|microsoft365\.com|teams\.microsoft\.com|teams\.live\.com|teams\.cloud\.microsoft)$/;
+
+function needsKeepAlive(host) {
+  return KEEPALIVE.test(String(host || '').toLowerCase().replace(/^www\./, ''));
+}
+
+module.exports = { PRESETS, looksLikeLogin, presetHosts, cleanExtra, needsKeepAlive };

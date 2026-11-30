@@ -102,6 +102,7 @@ function customToTab(c) {
     authHosts: [...new Set([...LOGIN_HOSTS, ...authHosts.presetHosts(host), ...extra])],
     loginLike: true,
     authExtra: extra,
+    keepAlive: authHosts.needsKeepAlive(host), // Outlook, Microsoft 365, Teams web: tự chạy nền, không có công tắc
     internalHosts: host ? [host] : []
   };
 }
@@ -1285,6 +1286,18 @@ function logNotify(line) {
 
 // Thông báo từ trang web -> thông báo gốc macOS; bấm vào thì mở app và chuyển đúng tab
 const liveNotifications = new Set();
+// Trang hỏi quyền thông báo: ghi một lần cho mỗi app để biết app có định gửi thông báo hay không (không ghi nội dung)
+const askedNotify = new Set();
+ipcMain.on('notify:asked', (e) => {
+  for (const [vid, v] of views) {
+    if (v.webContents === e.sender && !askedNotify.has(vid)) {
+      askedNotify.add(vid);
+      const t = tabById(vid);
+      logNotify(`hỏi quyền ${vid}${t && t.keepAlive ? ' (keepAlive)' : ''}`);
+    }
+  }
+});
+
 ipcMain.on('notify:show', (e, { id, title, body }) => {
   if (!Notification.isSupported()) return;
   let tabId = null;
