@@ -19,15 +19,20 @@ const cleanIconShape = (v) => pick(ICON_SHAPES, v, 'squircle');
 
 const T = { compact: 0, normal: 1, cozy: 2 };
 const by = (a) => (d) => a[T[d]];
-const TITLE = by([48, 58, 66]); // chiều cao thanh tiêu đề
-const INSET = by([6, 10, 12]); // lề khung nội dung
-const RADIUS = by([8, 10, 12]); // bo góc khung nội dung
-const NAV_H = by([32, 38, 44]); // khay tab ngang
-const NAV_RADIUS = by([9, 11, 13]);
-const TAB_ITEM = by([26, 32, 38]);
-const TAB_ICON = by([18, 22, 26]);
-const GAP = by([6, 7, 8]); // khoảng icon-nhãn
-const PAD_X = by([8, 10, 12]); // đệm ngang của mục tab/danh sách
+const TITLE = by([32, 36, 44]); // chiều cao thanh tiêu đề (Ultra Compact)
+const INSET = by([3, 4, 6]); // lề khung nội dung
+const RADIUS = by([6, 8, 10]); // bo góc khung nội dung
+const NAV_H = by([26, 30, 36]); // khay tab ngang
+const NAV_RADIUS = by([6, 7, 8]);
+const ITEM_RADIUS = by([4, 5, 6]);
+const ITEM_GAP = by([2, 3, 4]); // khoảng giữa các mục tab
+const TAB_ITEM = by([22, 26, 32]);
+const TAB_ICON = by([18, 20, 24]);
+const TAB_LABEL = by([11, 12, 13]); // cỡ chữ nhãn tab
+const WORDMARK = by([12, 13, 14]);
+const GEAR_ICON = by([16, 17, 18]);
+const GAP = by([5, 6, 8]); // khoảng icon-nhãn
+const PAD_X = by([6, 8, 10]); // đệm ngang của mục tab/danh sách
 const RAIL_W = by([52, 60, 68]);
 const RAIL_ICON = by([24, 28, 32]);
 const RAIL_ITEM = by([40, 46, 52]);
@@ -47,9 +52,9 @@ function shell({ layout, density, collapsed, iconLevel, side, hideNav } = {}) {
   const d = cleanDensity(density);
   const sd = l === 'tabs' ? 'left' : cleanSide(side);
   const inset = INSET(d);
-  const base = { layout: l, side: sd, density: d, tb: TITLE(d), inset, radius: RADIUS(d), gap: GAP(d), padX: PAD_X(d), navRadius: NAV_RADIUS(d), collapsed: false };
+  const base = { layout: l, side: sd, density: d, tb: TITLE(d), inset, radius: RADIUS(d), gap: GAP(d), padX: PAD_X(d), navRadius: NAV_RADIUS(d), itemRadius: ITEM_RADIUS(d), itemGap: ITEM_GAP(d), wordmark: WORDMARK(d), gearIcon: GEAR_ICON(d), labelSize: TAB_LABEL(d), collapsed: false };
   if (l === 'tabs') {
-    return { ...base, width: 0, icon: TAB_ICON(d), itemH: TAB_ITEM(d), pad: 3, navH: NAV_H(d), label: true, cx: inset, cy: base.tb, cr: inset, cb: inset };
+    return { ...base, width: 0, icon: TAB_ICON(d), itemH: TAB_ITEM(d), pad: (NAV_H(d) - TAB_ITEM(d)) / 2, navH: NAV_H(d), label: true, cx: inset, cy: base.tb, cr: inset, cb: inset };
   }
   const lv = Number.isInteger(iconLevel) && iconLevel >= 1 && iconLevel <= 6 ? iconLevel : 4;
   const adj = (lv - 4) * 2;
@@ -76,4 +81,6 @@ function contentRect(winW, winH, s) {
   };
 }
 
-module.exports = { ICON_LEVELS, LAYOUTS, SKINS, SIDES, ICON_SHAPES, DENSITIES, cleanLayout, cleanSkin, cleanDensity, cleanSide, cleanIconShape, shell, contentRect };
+const api = { ICON_LEVELS, LAYOUTS, SKINS, SIDES, ICON_SHAPES, DENSITIES, cleanLayout, cleanSkin, cleanDensity, cleanSide, cleanIconShape, shell, contentRect };
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else this.swLayouts = api; // trang giao diện (Cài đặt) dùng chung hình học với shell
