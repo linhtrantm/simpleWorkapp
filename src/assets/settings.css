@@ -124,35 +124,26 @@ input[type=text]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(
 .pcard.on .chk { display: flex; }
 .chk svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Mô hình thu nhỏ của App Shell: màu lấy từ biến --ms-* (token thật của bố cục hoặc chủ đề) */
-.ms { position: relative; overflow: hidden; background: var(--ms-bg); border-radius: 6px; aspect-ratio: 16 / 10; box-shadow: 0 0 0 1px var(--divider); }
-.pgrid.themes .ms { aspect-ratio: 16 / 9; }
-.ms .dots { position: absolute; left: 5px; top: 4px; display: flex; gap: 2.5px; z-index: 2; }
-.ms .dots i { width: 3.5px; height: 3.5px; border-radius: 50%; background: var(--ms-dot); }
-.ms .nv { position: absolute; background: var(--ms-nav); display: flex; border-radius: 4px; }
-.ms .nv b { position: relative; display: flex; align-items: center; justify-content: center; border-radius: 3px; flex: none; }
-.ms .nv b.sel { background: var(--ms-sel); box-shadow: 0 .5px 1.5px rgba(0, 0, 0, .12); }
-.ms .nv i { width: 6px; height: 6px; border-radius: 1.8px; background: var(--c); }
-.ms .nv u { display: block; height: 2px; border-radius: 1px; background: var(--ms-line); flex: 1; text-decoration: none; }
-.ms .fr { position: absolute; background: var(--ms-card); border-radius: 4px; box-shadow: 0 0 0 .75px var(--ms-bd); }
-.ms .fr::before { content: ''; position: absolute; left: 9%; top: 12%; width: 32%; height: 7%; border-radius: 2px; background: var(--ms-ink); opacity: .75; }
-.ms .fr::after { content: ''; position: absolute; left: 9%; top: 28%; right: 26%; height: 5%; border-radius: 2px; background: var(--ms-ink); opacity: .16; box-shadow: 0 6px 0 var(--ms-ink), 0 12px 0 var(--ms-ink); }
-.ms .fr s { position: absolute; right: 7%; bottom: 10%; width: 22%; height: 11%; border-radius: 2px; background: var(--ms-acc); }
-/* Tab ngang */
-.ms.tabs .nv { left: 20px; top: 3px; height: 11px; width: 52%; padding: 1px; gap: 1px; align-items: center; }
-.ms.tabs .nv b { width: 12px; height: 9px; }
-.ms.tabs .fr { left: 4%; right: 4%; top: 20%; bottom: 6%; }
-/* Thanh icon */
-.ms.rail .nv { left: 4%; top: 20%; bottom: 6%; width: 11%; flex-direction: column; align-items: center; padding: 2px 1px; gap: 2px; }
-.ms.rail .nv b { width: 100%; height: 9px; }
-.ms.rail .fr { left: 18%; right: 4%; top: 20%; bottom: 6%; }
-/* Danh sách */
-.ms.lst .nv { left: 4%; top: 20%; bottom: 6%; width: 25%; flex-direction: column; padding: 2px 1.5px; gap: 1.5px; }
-.ms.lst .nv b { width: 100%; height: 8px; justify-content: flex-start; gap: 2.5px; padding: 0 2px; }
-.ms.lst .fr { left: 32%; right: 4%; top: 20%; bottom: 6%; }
-.pgrid.themes .ms.tabs .nv, .pgrid.themes .ms.rail .nv, .pgrid.themes .ms.lst .nv { top: 20%; }
-.pgrid.themes .ms.tabs .nv { top: 3px; }
+/* Mô hình thu nhỏ của App Shell: màu từ biến --ms-*, hình học đặt inline từ swLayouts.shell (phần trăm của cửa sổ 1440x900) */
+.ms { position: relative; overflow: hidden; container-type: inline-size; background: var(--ms-bg); border-radius: 6px; aspect-ratio: 16 / 10; box-shadow: 0 0 0 1px var(--divider); }
+.ms .dots { position: absolute; left: 1.4%; transform: translateY(-50%); display: flex; gap: 2px; z-index: 2; }
+.ms .dots i { width: 2.5px; height: 2.5px; border-radius: 50%; background: var(--ms-dot); }
+.ms .nv { position: absolute; background: var(--ms-nav); display: flex; border-radius: 3px; padding: 1px; gap: 1px; box-sizing: border-box; }
+.ms .nv b { position: relative; display: flex; align-items: center; justify-content: center; border-radius: 2px; flex: none; min-height: 3px; }
+.ms .nv b.sel { background: var(--ms-sel); box-shadow: 0 .5px 1px rgba(0, 0, 0, .12); }
+.ms .nv i { width: 3.2px; height: 3.2px; border-radius: 1px; background: var(--c); }
+.ms .nv u { display: block; height: 1.5px; border-radius: 1px; background: var(--ms-line); flex: 1; text-decoration: none; }
+.ms .fr { position: absolute; background: var(--ms-card); box-shadow: 0 0 0 .5px var(--ms-bd); }
+.ms .fr::before { content: ''; position: absolute; left: 9%; top: 10%; width: 32%; height: 5%; border-radius: 2px; background: var(--ms-ink); opacity: .75; }
+.ms .fr::after { content: ''; position: absolute; left: 9%; top: 22%; right: 26%; height: 3.5%; border-radius: 2px; background: var(--ms-ink); opacity: .16; box-shadow: 0 5px 0 var(--ms-ink), 0 10px 0 var(--ms-ink); }
+.ms .fr s { position: absolute; right: 7%; bottom: 9%; width: 22%; height: 8%; border-radius: 2px; background: var(--ms-acc); }
+.ms.tabs .nv { flex-direction: row; align-items: center; }
+.ms.tabs .nv b { width: 11%; }
+.ms.rail .nv, .ms.lst .nv { flex-direction: column; align-items: stretch; }
+.ms.rail .nv b { width: 100%; }
+.ms.lst .nv b { width: 100%; justify-content: flex-start; gap: 2px; padding: 0 2px; }
 .ms .half { position: absolute; inset: 0; }
+.pgrid.themes .ms { aspect-ratio: 16 / 10; }
 
 /* Pha màu cho chủ đề tuỳ chọn */
 .sgroup.mixwrap { margin-top: 10px; padding: 14px; display: grid; gap: 12px; max-width: 420px; }

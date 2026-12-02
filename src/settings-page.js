@@ -462,13 +462,23 @@ let apLang = '';
 let layoutSig = '';
 // Mô hình thu nhỏ của App Shell (DOM/CSS nhẹ, không ảnh chụp). v = { bg, nav, sel, card, bd, ink, dot, acc, line }
 const APP_COLORS = ['#0068ff', '#25a244', '#5b5fc7', '#d97757'];
+let curDensity = 'normal';
+// Hình học lấy từ swLayouts.shell (cùng nguồn với shell thật): cửa sổ chuẩn 1440x900, mọi vị trí tính theo phần trăm
 function miniShell(kind, v) {
+  const W = 1440;
+  const H = 900;
+  const g = swLayouts.shell({ layout: kind, density: curDensity, side: 'left', iconLevel: 4 });
+  const r = swLayouts.contentRect(W, H, g);
+  const pc = (n, t) => (n / t * 100).toFixed(3) + '%';
   const w = document.createElement('div');
   w.className = 'ms ' + (kind === 'list' ? 'lst' : kind); // không dùng tên lớp 'list' để tránh quy tắc thẻ của chủ đề (looks.css, noel.css)
   const set = { 'ms-bg': v.bg, 'ms-nav': v.nav, 'ms-sel': v.sel, 'ms-card': v.card, 'ms-bd': v.bd, 'ms-ink': v.ink, 'ms-dot': v.dot, 'ms-acc': v.acc, 'ms-line': v.line };
   for (const [k, val] of Object.entries(set)) w.style.setProperty('--' + k, val);
-  const cell = (i) => `<b class="${i === 0 ? 'sel' : ''}"><i style="--c:${APP_COLORS[i]}"></i>${kind === 'list' ? '<u></u>' : ''}</b>`;
-  w.innerHTML = `<div class="dots"><i></i><i></i><i></i></div><div class="nv">${[0, 1, 2, 3].map(cell).join('')}</div><div class="fr"><s></s></div>`;
+  const nvBox = kind === 'tabs'
+    ? { left: pc(84, W), top: pc((g.tb - g.navH) / 2, H), width: '38%', height: pc(g.navH, H) }
+    : { left: pc(g.inset, W), top: pc(g.tb, H), width: pc(g.width, W), height: pc(H - g.tb - g.inset, H) };
+  const cell = (i) => `<b class="${i === 0 ? 'sel' : ''}" style="${kind === 'tabs' ? 'height:' + (g.itemH / g.navH * 100).toFixed(1) + '%' : 'height:' + pc(g.itemH, H - g.tb - g.inset)}"><i style="--c:${APP_COLORS[i]}"></i>${kind === 'list' ? '<u></u>' : ''}</b>`;
+  w.innerHTML = `<div class="dots" style="top:${pc(g.tb / 2, H)}"><i></i><i></i><i></i></div><div class="nv" style="left:${nvBox.left};top:${nvBox.top};width:${nvBox.width};height:${nvBox.height}">${[0, 1, 2, 3].map(cell).join('')}</div><div class="fr" style="left:${pc(r.x, W)};top:${pc(r.y, H)};width:${pc(r.width, W)};height:${pc(r.height, H)};border-radius:${(g.radius / W * 100).toFixed(2)}cqw"><s></s></div>`;
   return w;
 }
 // Màu mô hình của bố cục lấy trực tiếp từ token đang dùng của trang (đổi theo sáng/tối và chủ đề)
@@ -513,7 +523,7 @@ function paintAppearance(layout, skin, density, side, shape) {
     apLang = lang;
     buildAppearance();
   }
-  const lsig = [lang, currentInfo ? currentInfo.id + currentInfo.accent : 'system', sysMode()].join('|');
+  const lsig = [lang, currentInfo ? currentInfo.id + currentInfo.accent : 'system', sysMode(), curDensity].join('|');
   if (lsig !== layoutSig) {
     layoutSig = lsig;
     buildLayouts(); // mô hình bố cục đổi theo chủ đề và sáng/tối
@@ -536,14 +546,16 @@ function render({ apps, removed, version, iconLevel, layout, skin, density, side
   i18n.apply(lang, document);
   const info = swTheme.resolveTheme(look, lookCustom, { bg: lookCustomBg, density: lookCustomDensity });
   currentInfo = info;
+  const densityChanged = curDensity !== (density || 'normal');
+  curDensity = density || 'normal';
   swTheme.applyLook(info, document);
   swTheme.applySkin(skin, density, document);
   swTheme.applyIconShape(iconShape, document);
   paintAppearance(layout, skin, density, side, iconShape);
   lastCustom.look = lookCustom || lastCustom.look;
-  if (looksLang !== lang) {
+  if (looksLang !== lang || densityChanged) {
     looksLang = lang;
-    buildLooks();
+    buildLooks(); // mô hình chủ đề dùng hình học của mật độ đang chọn
   }
   paintCustomCard();
   for (const b of looksEl.children) b.classList.toggle('on', b.dataset.look === look);

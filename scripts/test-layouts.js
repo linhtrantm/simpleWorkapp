@@ -26,7 +26,7 @@ test('giá trị lạ hoặc thiếu về mặc định (rail, standard, normal)
 });
 
 test('thông số tab ngang theo mật độ [gọn, vừa, thoáng]', () => {
-  const exp = { compact: [48, 32, 26, 18, 6, 8, 6, 8], normal: [58, 38, 32, 22, 10, 10, 7, 10], cozy: [66, 44, 38, 26, 12, 12, 8, 12] };
+  const exp = { compact: [32, 26, 22, 18, 3, 6, 5, 6], normal: [36, 30, 26, 20, 4, 8, 6, 8], cozy: [44, 36, 32, 24, 6, 10, 8, 10] };
   for (const [d, [tb, navH, itemH, icon, inset, radius, gap, padX]] of Object.entries(exp)) {
     const s = L.shell({ layout: 'tabs', density: d });
     assert.deepEqual([s.tb, s.navH, s.itemH, s.icon, s.inset, s.radius, s.gap, s.padX], [tb, navH, itemH, icon, inset, radius, gap, padX], d);
@@ -63,7 +63,7 @@ test('danh sách theo mật độ: rộng 136/156/176, mục 32/38/44, icon 18/2
 });
 
 test('khung nội dung: lề, bo góc theo mật độ, không phụ thuộc kiểu', () => {
-  for (const [d, inset, radius] of [['compact', 6, 8], ['normal', 10, 10], ['cozy', 12, 12]]) {
+  for (const [d, inset, radius] of [['compact', 3, 6], ['normal', 4, 8], ['cozy', 6, 10]]) {
     for (const layout of L.LAYOUTS) {
       const s = L.shell({ layout, density: d });
       assert.equal(s.inset, inset);
@@ -76,15 +76,15 @@ test('khung nội dung: lề, bo góc theo mật độ, không phụ thuộc ki�
 
 test('khung nội dung tab ngang: lề trái, phải, dưới bằng inset', () => {
   const s = L.shell({ layout: 'tabs', density: 'normal' });
-  assert.deepEqual(L.contentRect(1440, 900, s), { x: 10, y: 58, width: 1420, height: 900 - 58 - 10 });
+  assert.deepEqual(L.contentRect(1440, 900, s), { x: 4, y: 36, width: 1432, height: 900 - 36 - 4 });
 });
 
 test('thanh dọc: khay và khung là hai bề mặt cách nhau đúng inset, căn cùng mép trên', () => {
   const s = L.shell({ layout: 'rail', density: 'normal', side: 'left', iconLevel: 4 });
   // khay: x = inset .. inset+60; khung bắt đầu sau một khe nữa
-  assert.deepEqual(L.contentRect(1440, 900, s), { x: 10 + 60 + 10, y: 58, width: 1440 - 80 - 10, height: 900 - 58 - 10 });
+  assert.deepEqual(L.contentRect(1440, 900, s), { x: 4 + 60 + 4, y: 36, width: 1440 - 68 - 4, height: 900 - 36 - 4 });
   const r = L.shell({ layout: 'rail', density: 'normal', side: 'right', iconLevel: 4 });
-  assert.deepEqual(L.contentRect(1440, 900, r), { x: 10, y: 58, width: 1440 - 10 - 80, height: 900 - 58 - 10 });
+  assert.deepEqual(L.contentRect(1440, 900, r), { x: 4, y: 36, width: 1440 - 4 - 68, height: 900 - 36 - 4 });
   const t = L.shell({ layout: 'tabs', density: 'normal', side: 'right' });
   assert.equal(t.side, 'left', 'tab ngang luôn ở trái');
 });
@@ -119,7 +119,7 @@ test('kiểu không đổi hình học (chỉ khác cách chọn)', () => {
 test('Cài đặt mở: khay dọc ẩn, khung nội dung dùng cả bề ngang; tab ngang không đổi hình học', () => {
   for (const side of L.SIDES) {
     const open = L.shell({ layout: 'rail', density: 'normal', side, hideNav: true });
-    assert.deepEqual(L.contentRect(1440, 900, open), { x: 10, y: 58, width: 1420, height: 832 });
+    assert.deepEqual(L.contentRect(1440, 900, open), { x: 4, y: 36, width: 1432, height: 860 });
     assert.equal(open.navHidden, true);
   }
   assert.deepEqual(L.shell({ layout: 'tabs', density: 'normal', hideNav: true }).cx, L.shell({ layout: 'tabs', density: 'normal' }).cx);

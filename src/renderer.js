@@ -146,6 +146,11 @@ function render(state) {
   root.setProperty('--card-r', px(ui.radius));
   root.setProperty('--nav-r', px(ui.navRadius));
   root.setProperty('--nav-h', px(ui.navH));
+  root.setProperty('--item-r', px(ui.itemRadius));
+  root.setProperty('--item-gap', px(ui.itemGap));
+  root.setProperty('--label-fs', px(ui.labelSize));
+  root.setProperty('--wm-fs', px(ui.wordmark));
+  root.setProperty('--gear-ic', px(ui.gearIcon));
   root.setProperty('--item-h', px(ui.itemH));
   root.setProperty('--icon', px(ui.icon));
   root.setProperty('--gap-il', px(ui.gap));
