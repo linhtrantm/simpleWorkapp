@@ -19,7 +19,7 @@ body { background: var(--frame-bg, var(--bg)); }
 @keyframes dot { 0%, 80%, 100% { transform: scale(.55); opacity: .4; } 40% { transform: scale(1); opacity: 1; } }
 
 /* ---------- Thanh tiêu đề: kéo được; thương hiệu và Cài đặt ở bên phải, cùng trục với traffic lights ---------- */
-#titlebar { position: absolute; left: 0; right: 0; top: 0; height: var(--tb); display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-4); padding: 0 calc(var(--inset) + 4px) 0 var(--sp-16); -webkit-app-region: drag; z-index: 3; }
+#titlebar { position: absolute; left: 0; right: 0; top: 0; height: var(--tb); display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-4); padding: 0 calc(var(--inset) + 4px) 0 var(--sp-16); -webkit-app-region: drag; z-index: 1; }
 .brand { -webkit-app-region: no-drag; display: flex; align-items: baseline; padding: 0 var(--sp-6); line-height: 1; white-space: nowrap; }
 .brand .wordmark { font-size: 14px; color: var(--text); }
 .brand .ver { display: none; } /* số phiên bản nằm trong About */
@@ -30,7 +30,7 @@ body { background: var(--frame-bg, var(--bg)); }
 .gear.active { color: var(--text); background: var(--sel-std); }
 
 /* ---------- Khay chọn app (#side): bề mặt riêng ---------- */
-#side { position: absolute; z-index: 2; background: var(--nav); border-radius: var(--nav-r); display: flex; }
+#side { position: absolute; z-index: 4; /* trên thanh tiêu đề: vùng kéo của thanh tiêu đề không được che các tab */  background: var(--nav); border-radius: var(--nav-r); display: flex; }
 #bar { position: relative; display: flex; gap: var(--sp-2); min-width: 0; overflow: hidden; }
 #bar::-webkit-scrollbar { display: none; }
 #spacer { display: none; }
