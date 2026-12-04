@@ -12,6 +12,7 @@ const builtinTabs = require('./tabs.config');
 const authHosts = require('./auth-hosts');
 const popupRules = require('./popup-rules');
 const layouts = require('./layouts');
+const wakeCore = require('./wake-core');
 const settingsStore = require('./settings');
 const dayStore = require('./daytask-store');
 const dayAgent = require('./daytask-agent');
@@ -1219,26 +1220,72 @@ let keepAwakeTimer = null;
 let keepAwakeSyncing = false;
 let keepAwakeAgain = false;
 
-// Sau khi máy ngủ (gập màn hình...), kết nối của các trang chat đã đứt và có thể kẹt không tải tin mới.
-// Tải lại các app không đang xem để tin nhắn về lại ngay (bỏ qua app đang xem, app đang bị khoá ở trình duyệt).
+// Phục hồi sau khi ngủ: giữ bản nháp đang focus, không ép tải lại khi hết lượt kiểm tra.
 let sleepStartedAt = 0;
+let wakeGeneration = 0;
+let wakeTimer = null;
+let wakeBlur = null;
+function cancelWakeRecovery() {
+  wakeGeneration++;
+  clearTimeout(wakeTimer);
+  if (wakeBlur && win && !win.isDestroyed()) win.removeListener('blur', wakeBlur);
+  wakeBlur = null;
+}
 function refreshAfterWake() {
   const slept = sleepStartedAt ? Date.now() - sleepStartedAt : 0;
   sleepStartedAt = 0;
-  // App đang ở màn hình "mất kết nối" thì tự nối lại khi mạng về, dù có bật tải lại sau khi ngủ hay không
+  cancelWakeRecovery();
+  const generation = wakeGeneration;
+  // Giữ nguyên nhánh tự nối lại độc lập cho app lỗi mạng.
   setTimeout(() => {
     for (const [id, st] of loadState) if (st === 'failed' && loadKind.get(id) === 'network') reloadTab(id);
   }, 6000);
-  if (!settings.reloadOnWake || slept < 60 * 1000) return;
-  setTimeout(() => {
-    const reloaded = [];
-    for (const [id, v] of views) {
-      if (v.webContents.isDestroyed() || handoff.has(id) || isViewing(id)) continue;
-      v.webContents.reload();
-      reloaded.push(id);
+  if (!settings.reloadOnWake || slept < 60000) return;
+  const pending = new Map(views);
+  const checks = new Map();
+  let running = false;
+  let again = false;
+  const check = async () => {
+    if (generation !== wakeGeneration) return;
+    if (running) { again = true; return; }
+    running = true;
+    clearTimeout(wakeTimer);
+    try {
+      for (const [id, v] of pending) {
+        let draft = true; // Không kiểm tra được thì giữ nguyên nội dung người dùng đang nhập.
+        const viewing = isViewing(id);
+        if (!v.webContents.isDestroyed() && !handoff.has(id) && viewing) {
+          try { draft = await v.webContents.executeJavaScript(wakeCore.DRAFT_CHECK) !== false; } catch {}
+        }
+        if (generation !== wakeGeneration) return;
+        const action = wakeCore.decide({ enabled: settings.reloadOnWake, slept,
+          destroyed: v.webContents.isDestroyed() || views.get(id) !== v,
+          handoff: handoff.has(id), viewing: isViewing(id), draft, checks: checks.get(id) || 0 });
+        if (action === 'defer') {
+          if (!checks.has(id)) logNotify(`wake ${id}: hoãn (đang soạn hoặc chưa xác định được ô nhập)`);
+          checks.set(id, (checks.get(id) || 0) + 1);
+          continue;
+        }
+        pending.delete(id); // Bỏ khỏi hàng đợi trước khi tải lại để tránh trùng giữa mất focus và kiểm tra định kỳ.
+        if (action === 'reload') {
+          // Nhánh phục hồi mạng độc lập có thể đã tải lại view này.
+          if (v.webContents.isLoading()) logNotify(`wake ${id}: bỏ qua (đang tải)`);
+          else { v.webContents.reload(); logNotify(`wake ${id}: tải lại sau khi máy ngủ ${Math.round(slept / 60000)} phút`); }
+        } else logNotify(`wake ${id}: bỏ qua (${action === 'handoff' ? 'Handoff' : action === 'destroyed' ? 'đã huỷ' : action === 'limit' ? 'hết giới hạn kiểm tra, giữ nguyên bản nháp' : 'đã tắt phục hồi'})`);
+      }
+    } finally {
+      running = false;
+      if (generation === wakeGeneration) {
+        if (pending.size) wakeTimer = setTimeout(check, again ? 0 : 2000);
+        else cancelWakeRecovery();
+        again = false;
+      }
     }
-    logNotify(`tải lại sau khi máy ngủ ${Math.round(slept / 60000)} phút: [${reloaded}]`);
-  }, 6000); // chờ mạng nối lại
+  };
+  wakeTimer = setTimeout(() => {
+    if (win && !win.isDestroyed()) { wakeBlur = () => { void check(); }; win.on('blur', wakeBlur); }
+    void check();
+  }, 6000);
 }
 
 function pmsetOnBattery() {
@@ -1286,6 +1333,7 @@ function startKeepAwakeWatch() {
   powerMonitor.on('on-ac', () => syncKeepAwake('cắm sạc'));
   powerMonitor.on('on-battery', () => syncKeepAwake('rút sạc'));
   powerMonitor.on('suspend', () => {
+    cancelWakeRecovery();
     sleepStartedAt = Date.now();
   });
   powerMonitor.on('resume', () => {
