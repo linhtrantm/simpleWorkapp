@@ -1,6 +1,7 @@
 // Chạy trong mọi frame của tab: thay window.Notification của trang bằng cầu nối sang thông báo gốc macOS.
 const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
+const diagnostics = process.argv.includes('--sw-notify-diagnostics');
 const listeners = new Map(); // id -> callback khi bấm vào thông báo
 let nextId = 1;
 
@@ -16,15 +17,20 @@ contextBridge.exposeInMainWorld('__swNotify', {
     ipcRenderer.send('notify:show', { id, title, body });
     return id;
   },
+  diagnostic: (code, visible, focused, workerControlled) => { if (diagnostics) ipcRenderer.send('notify:diagnostic', code, visible, focused, workerControlled); },
   forget: (id) => listeners.delete(id),
   asked: () => ipcRenderer.send('notify:asked')
 });
 
 webFrame.executeJavaScript(`(() => {
   const bridge = window.__swNotify;
+  const trace = (code) => {
+    try { bridge.diagnostic(code, document.visibilityState === 'visible', document.hasFocus(), !!(navigator.serviceWorker && navigator.serviceWorker.controller)); } catch {}
+  };
   class SWNotification extends EventTarget {
     constructor(title, options = {}) {
       super();
+      trace('window-api');
       this.title = String(title);
       this.body = options.body ? String(options.body) : '';
       this.tag = options.tag || '';
@@ -48,10 +54,15 @@ webFrame.executeJavaScript(`(() => {
   try {
     if (window.ServiceWorkerRegistration) {
       ServiceWorkerRegistration.prototype.showNotification = function (title, options) {
+        trace('registration-api');
         new SWNotification(title, options);
         return Promise.resolve();
       };
       ServiceWorkerRegistration.prototype.getNotifications = function () { return Promise.resolve([]); };
     }
   } catch (e) {}
-})();`);
+  trace('ready');
+  document.addEventListener('visibilitychange', () => trace('visibility'));
+  window.addEventListener('focus', () => trace('focus'));
+  window.addEventListener('blur', () => trace('blur'));
+})();`).catch(() => ipcRenderer.send('notify:diagnostic', 'install-failed'));

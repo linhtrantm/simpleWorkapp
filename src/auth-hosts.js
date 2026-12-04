@@ -47,4 +47,9 @@ function needsKeepAlive(host) {
   return KEEPALIVE.test(String(host || '').toLowerCase().replace(/^www\./, ''));
 }
 
-module.exports = { PRESETS, looksLikeLogin, presetHosts, cleanExtra, needsKeepAlive };
+// Nhận diện Outlook riêng để phép thử chẩn đoán không ảnh hưởng Teams.
+function isOutlook(host) {
+  return /(^|\.)(outlook\.office\.com|outlook\.office365\.com|outlook\.live\.com|outlook\.cloud\.microsoft)$/.test(String(host || '').toLowerCase());
+}
+
+module.exports = { isOutlook, PRESETS, looksLikeLogin, presetHosts, cleanExtra, needsKeepAlive };

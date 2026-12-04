@@ -109,7 +109,7 @@ function customToTab(c) {
     authHosts: [...new Set([...LOGIN_HOSTS, ...authHosts.presetHosts(host), ...extra])],
     loginLike: true,
     authExtra: extra,
-    keepAlive: authHosts.needsKeepAlive(host), // Outlook, Microsoft 365, Teams web: tự chạy nền, không có công tắc
+    keepAlive: authHosts.needsKeepAlive(host) && !(process.env.SW_OUTLOOK_DIAGNOSTICS === '1' && process.env.SW_OUTLOOK_KEEPALIVE === '0' && authHosts.isOutlook(host)), // Outlook, Microsoft 365, Teams web: tự chạy nền, không có công tắc
     internalHosts: host ? [host] : []
   };
 }
@@ -259,6 +259,7 @@ function createView(tab) {
   }
   const view = new WebContentsView({
     webPreferences: {
+      additionalArguments: process.env.SW_OUTLOOK_DIAGNOSTICS === '1' ? ['--sw-notify-diagnostics'] : [],
       partition: tab.partition,
       contextIsolation: true,
       nodeIntegration: false,
@@ -1355,6 +1356,20 @@ function logNotify(line) {
 const liveNotifications = new Set();
 // Trang hỏi quyền thông báo: ghi một lần cho mỗi app để biết app có định gửi thông báo hay không (không ghi nội dung)
 const askedNotify = new Set();
+// Chẩn đoán chỉ nhận mã sự kiện cố định; không nhận URL hay nội dung mail.
+const notifyDiagnosticEvents = new Set(['ready', 'visibility', 'focus', 'blur', 'window-api', 'registration-api', 'install-failed']);
+ipcMain.on('notify:diagnostic', (e, code, visible, focused, workerControlled) => {
+  if (process.env.SW_OUTLOOK_DIAGNOSTICS !== '1' || !notifyDiagnosticEvents.has(code)) return;
+  for (const [vid, v] of views) {
+    if (v.webContents !== e.sender) continue;
+    const tab = tabById(vid);
+    let outlook = false;
+    try { outlook = authHosts.isOutlook(new URL(tab.url).hostname); } catch {}
+    if (!outlook) return;
+    logNotify(`outlook-diag event=${code} pageVisible=${visible === true} pageFocused=${focused === true} workerControlled=${workerControlled === true} selected=${vid === activeId} viewing=${isViewing(vid)} keepAlive=${!!tab.keepAlive}`);
+    return;
+  }
+});
 ipcMain.on('notify:asked', (e) => {
   for (const [vid, v] of views) {
     if (v.webContents === e.sender && !askedNotify.has(vid)) {
@@ -1371,14 +1386,14 @@ ipcMain.on('notify:show', (e, { id, title, body }) => {
   for (const [vid, v] of views) if (v.webContents === e.sender) tabId = vid;
   // Bỏ qua nếu đang xem đúng tab này và cửa sổ đang được focus
   if (tabId && isViewing(tabId)) {
-    logNotify(`skip(đang xem) ${tabId} "${String(title).slice(0, 40)}"`);
+    logNotify(`skip(đang xem) ${tabId} "${process.env.SW_OUTLOOK_DIAGNOSTICS === '1' ? '[ẩn khi chẩn đoán]' : String(title).slice(0, 40)}"`);
     return;
   }
   if (tabId && handoff.has(tabId)) {
     logNotify(`skip(đang mở ở trình duyệt) ${tabId}`);
     return;
   }
-  logNotify(`show ${tabId} "${String(title).slice(0, 40)}" sound=${settings.notifySound}`);
+  logNotify(`show ${tabId} "${process.env.SW_OUTLOOK_DIAGNOSTICS === '1' ? '[ẩn khi chẩn đoán]' : String(title).slice(0, 40)}" sound=${settings.notifySound}`);
   if (tabId) {
     notifUnread.set(tabId, (notifUnread.get(tabId) || 0) + 1);
     refreshUnread(tabId);
