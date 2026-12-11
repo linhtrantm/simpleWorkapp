@@ -11,6 +11,7 @@ app.commandLine.appendSwitch('disable-background-timer-throttling');
 const builtinTabs = require('./tabs.config');
 const authHosts = require('./auth-hosts');
 const popupRules = require('./popup-rules');
+const popupTransfer = require('./popup-transfer');
 const layouts = require('./layouts');
 const wakeCore = require('./wake-core');
 const settingsStore = require('./settings');
@@ -280,6 +281,11 @@ function createView(tab) {
   // about:blank: trang mở cửa sổ trống rồi mới điều hướng nó (MSAL đăng nhập, hoặc Zalo mở link sau khi kiểm tra an toàn). Cửa sổ đó hiện
   // ngay dưới dạng hộp nhỏ có vòng tròn xoay "Đang kiểm tra độ bảo mật của liên kết" (không để trống đứng yên); khi biết đích thì
   // mở trình duyệt và đóng hộp, hoặc phóng to nếu là trang đăng nhập hay nội dung thật.
+  const transferOptions = () => ({
+    openExternal: (url) => shell.openExternal(url),
+    log: (message) => logNotify(`popup ${tab.id}: ${message}`),
+    onError: () => dialog.showErrorBox('Không mở được liên kết', 'Không thể mở liên kết bằng ứng dụng mặc định. Bạn có thể sao chép liên kết và mở trong trình duyệt.')
+  });
   const SMALL = { width: 420, height: 280 };
   wc.setWindowOpenHandler(({ url }) => {
     if (url === 'about:blank') {
@@ -295,12 +301,13 @@ function createView(tab) {
     if (isAuth(url)) {
       return { action: 'allow', overrideBrowserWindowOptions: { parent: win, width: 520, height: 720, autoHideMenuBar: true } };
     }
-    shell.openExternal(url);
+    popupTransfer.transfer(transferOptions())(url);
     return { action: 'deny' };
   });
 
   function watchBlankPopup(child) {
     const cwc = child.webContents;
+    const transfer = popupTransfer.transfer(transferOptions());
     let settled = false;
     let blankTimer = null;
     const log = (m) => logNotify(`popup ${tab.id}: ${m}`);
@@ -337,8 +344,7 @@ function createView(tab) {
       settled = true;
       clearTimeout(blankTimer);
       log(`mở ở trình duyệt (${why}) ${popupRules.redact(target)}`);
-      shell.openExternal(target);
-      if (!child.isDestroyed()) child.close();
+      transfer(target, child);
     };
     const decide = (url) => {
       if (settled || !url || url === 'about:blank') return;
@@ -367,7 +373,7 @@ function createView(tab) {
       if (settled || cwc.isDestroyed() || cwc.getURL() !== 'about:blank') return clearInterval(poll);
       cwc.executeJavaScript("!document.getElementById('sw-check') && document.body && document.body.innerText.trim().length > 0").then((has) => has && reveal('nội dung ghi trực tiếp')).catch(() => {});
     }, 800);
-    child.on('closed', () => clearInterval(poll));
+    child.on('closed', () => { settled = true; clearInterval(poll); clearTimeout(blankTimer); });
     // Quá lâu không có đích thì đóng (Zalo kiểm tra link thường chỉ vài giây)
     blankTimer = setTimeout(() => {
       if (settled) return;
@@ -381,11 +387,11 @@ function createView(tab) {
     if (details && details.url === 'about:blank') {
       watchBlankPopup(child); // quyết định bằng mọi lần điều hướng, nên không cần bộ chặn bên dưới
     } else {
+      const transfer = popupTransfer.transfer(transferOptions());
       const guard = (e, url) => {
         if (url === 'about:blank' || isInternal(url)) return;
         e.preventDefault();
-        shell.openExternal(url);
-        if (!child.isDestroyed()) child.close();
+        transfer(url, child);
       };
       child.webContents.on('will-navigate', guard);
       child.webContents.on('will-redirect', guard);
@@ -452,7 +458,7 @@ function createView(tab) {
     if (interceptGoogle(e, url, inPlace, isMainFrame)) return;
     if (!isInternal(url)) {
       e.preventDefault();
-      shell.openExternal(url);
+      popupTransfer.transfer(transferOptions())(url);
     }
   });
 
