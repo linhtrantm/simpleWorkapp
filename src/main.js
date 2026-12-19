@@ -1,4 +1,4 @@
-const { app, BrowserWindow, WebContentsView, Notification, Tray, Menu, nativeImage, nativeTheme, powerMonitor, powerSaveBlocker, dialog, session, shell, ipcMain } = require('electron');
+const { app, BrowserWindow, WebContentsView, desktopCapturer, Notification, Tray, Menu, nativeImage, nativeTheme, powerMonitor, powerSaveBlocker, dialog, session, shell, ipcMain } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
@@ -13,6 +13,7 @@ const authHosts = require('./auth-hosts');
 const popupRules = require('./popup-rules');
 const popupTransfer = require('./popup-transfer');
 const layouts = require('./layouts');
+const mediaPerms = require('./media-permissions');
 const wakeCore = require('./wake-core');
 const settingsStore = require('./settings');
 const dayStore = require('./daytask-store');
@@ -237,6 +238,25 @@ function updateBadge() {
   if (app.dock) app.dock.setBadge(total > 0 ? String(total) : '');
 }
 
+// Hộp chọn màn hình/cửa sổ để chia sẻ (dự phòng khi hệ thống không có hộp chọn riêng). Trả về nguồn đã chọn hoặc null nếu huỷ.
+async function pickDisplaySource() {
+  const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 0, height: 0 } });
+  const { screens, windows } = mediaPerms.pickerEntries(sources, [app.getName(), 'simpleWork']);
+  return new Promise((resolve) => {
+    let done = false;
+    const pick = (src) => {
+      if (done) return;
+      done = true;
+      resolve(src);
+    };
+    const item = (src) => ({ label: src.name, click: () => pick(src) });
+    const template = [{ label: T('shareScreens'), enabled: false }, ...screens.map(item)];
+    if (windows.length) template.push({ type: 'separator' }, { label: T('shareWindows'), enabled: false }, ...windows.map(item));
+    if (!screens.length && !windows.length) template.push({ label: T('shareNone'), enabled: false });
+    Menu.buildFromTemplate(template).popup({ window: win, callback: () => setTimeout(() => pick(null), 0) });
+  });
+}
+
 function setupSession(tab) {
   const ses = session.fromPartition(tab.partition);
   ses.setUserAgent(USER_AGENT);
@@ -244,10 +264,23 @@ function setupSession(tab) {
     ses.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'no-webauthn.js') });
   }
   ses.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'notify-bridge.js') });
-  ses.setPermissionCheckHandler((_wc, permission) => permission === 'notifications' || permission === 'clipboard-sanitized-write');
-  ses.setPermissionRequestHandler((_wc, permission, cb) => {
+  // Quyền thiết bị gọi (camera, micro, chia sẻ màn hình, chọn loa): chỉ cho tên miền của chính app đó (xem media-permissions.js).
+  // Teams hỏi trước bằng permissions.query; trả về denied thì nó không cho gọi và không chia sẻ màn hình.
+  const callAllowed = (permission, url) => mediaPerms.callPermissionAllowed(permission, url, tab.internalHosts);
+  ses.setPermissionCheckHandler((_wc, permission, origin, details) => {
+    if (permission === 'notifications' || permission === 'clipboard-sanitized-write') return true;
+    return callAllowed(permission, (details && details.requestingUrl) || origin);
+  });
+  ses.setPermissionRequestHandler((_wc, permission, cb, details) => {
+    if (['display-capture', 'speaker-selection'].includes(permission)) return cb(callAllowed(permission, details && details.requestingUrl));
     cb(['notifications', 'media', 'clipboard-sanitized-write', 'fullscreen', 'mediaKeySystem'].includes(permission));
   });
+  // Chia sẻ màn hình (getDisplayMedia): macOS 15 trở lên dùng hộp chọn của hệ thống (không cần cấp quyền Ghi màn hình cho app);
+  // bản cũ hơn dùng danh sách tự dựng. Chỉ trang của chính app mới được hỏi.
+  ses.setDisplayMediaRequestHandler((request, callback) => {
+    if (!callAllowed('display-capture', request.frame && request.frame.url)) return callback({});
+    pickDisplaySource().then((source) => callback(source ? { video: source } : {}), () => callback({}));
+  }, { useSystemPicker: true });
   return ses;
 }
 
