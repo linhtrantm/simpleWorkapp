@@ -131,4 +131,8 @@ class UpdError extends Error {
 // Mã lỗi của một lỗi bất kỳ (lỗi không có mã thì là U999)
 const errorCode = (err) => (err && ERRORS[err.code] ? err.code : 'U999');
 
-module.exports = { ERRORS, UpdError, errorCode, DMG_RE, cleanNotes, parseRelease, isNewer, parseSha, installScript };
+// API releases/latest của GitHub có bộ nhớ đệm vài chục giây: ngay sau khi đăng bản mới, trang web đã báo tag mới nhưng API còn trả bản cũ.
+// Chỉ nhớ "đã hỏi tag này" khi nội dung API đúng là tag đó; nếu không, lần kiểm tra sau phải hỏi API lại.
+const matchesTag = (json, tag) => !!tag && !!json && typeof json === 'object' && json.tag_name === tag;
+
+module.exports = { matchesTag, ERRORS, UpdError, errorCode, DMG_RE, cleanNotes, parseRelease, isNewer, parseSha, installScript };

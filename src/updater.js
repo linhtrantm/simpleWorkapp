@@ -94,12 +94,12 @@ async function fetchRelease() {
   if (tag && tag === cur) return { skip: true };
   if (tag && tag === probedTag && cachedJson) return cachedJson;
   const json = await getJson(API);
-  if (tag) probedTag = tag;
+  if (core.matchesTag(json, tag)) probedTag = tag; // API trả bản cũ (còn đệm): không ghi nhớ, lần sau hỏi lại
   return json;
 }
 
 async function getJson(url) {
-  const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'simpleWork-updater' };
+  const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'simpleWork-updater', 'Cache-Control': 'no-cache' };
   if (etag && cachedJson) headers['If-None-Match'] = etag;
   const res = await net.fetch(url, { headers, signal: AbortSignal.timeout(15000) });
   if (res.status === 304) return cachedJson; // chưa có gì mới, không tốn hạn mức

@@ -180,4 +180,12 @@ test('mã lỗi: mã lạ hoặc lỗi thường thành U999, mã riêng giữ n
   for (const [code, text] of Object.entries(core.ERRORS)) assert.ok(/^U\d{3}$/.test(code) && text.length > 10);
 });
 
+test('matchesTag: API còn trả bản cũ (đệm) thì không được ghi nhớ như đã hỏi tag mới', () => {
+  assert.equal(core.matchesTag({ tag_name: 'v1.14.0-build56' }, 'v1.14.0-build56'), true);
+  assert.equal(core.matchesTag({ tag_name: 'v1.13.5-build52' }, 'v1.14.0-build56'), false);
+  assert.equal(core.matchesTag(null, 'v1.14.0-build56'), false);
+  assert.equal(core.matchesTag({ tag_name: 'v1.14.0-build56' }, null), false);
+  assert.equal(core.matchesTag('v1.14.0-build56', 'v1.14.0-build56'), false);
+});
+
 console.log(`\n${passed} test đạt${process.exitCode ? ', CÓ TEST LỖI' : ''}`);
