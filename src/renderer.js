@@ -59,7 +59,7 @@ function createItem(t) {
   label.textContent = t.name;
   item.appendChild(label);
 
-  return { item, icon, badge, count: 0 };
+  return { item, icon, badge, count: 0, art: t.art };
 }
 
 function movePill(activeEl) {
@@ -176,6 +176,14 @@ function render(state) {
     if (!entry) {
       entry = createItem(t);
       items.set(t.id, entry);
+    }
+    // icon app tự thêm có thể đến sau (favicon tải xong): vẽ lại icon, giữ huy hiệu
+    if (entry.art !== t.art) {
+      const fresh = swIcon.node(t);
+      fresh.appendChild(entry.badge);
+      entry.icon.replaceWith(fresh);
+      entry.icon = fresh;
+      entry.art = t.art;
     }
     // giữ đúng thứ tự (app bật lại hoặc đổi thứ tự)
     const anchor = bar.children[i + 1]; // children[0] là #pill

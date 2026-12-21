@@ -14,6 +14,7 @@ const popupRules = require('./popup-rules');
 const popupTransfer = require('./popup-transfer');
 const layouts = require('./layouts');
 const mediaPerms = require('./media-permissions');
+const appIcons = require('./app-icons');
 const wakeCore = require('./wake-core');
 const settingsStore = require('./settings');
 const dayStore = require('./daytask-store');
@@ -61,6 +62,7 @@ let settings = { keepAwakeAc: true, keepAwakeBattery: true, reloadOnWake: true, 
 let tray = null;
 let traySig = '';
 const views = new Map(); // id -> WebContentsView
+const pendingGoogleLogin = new Map(); // id app tự thêm -> hàm mở popup đăng nhập Google, chạy khi người dùng bấm vào app
 const unread = new Map(); // id -> số hiển thị trên badge
 const titleUnread = new Map(); // id -> số lớn nhất đọc từ title "(3) ..." kể từ lần xem gần nhất
 const loadState = new Map(); // id -> 'loading' | 'ready' | 'failed'
@@ -90,6 +92,86 @@ const LOGIN_HOSTS = [
   'microsoftonline.com', 'msauth.net', 'msftauth.net', 'microsoft.com', 'office.com', 'cloud.microsoft',
   'accounts.google.com', 'appleid.apple.com'
 ];
+// Icon của app tự thêm: ảnh favicon lấy từ chính trang đó, lưu ở userData/app-icons và đưa vào giao diện dưới dạng data URL
+// (trang giao diện chỉ cho phép ảnh 'self' và data:). Chưa có ảnh thì giao diện hiện chữ cái đầu như trước.
+const appIconCache = new Map(); // id -> data URL | null
+const appIconDir = () => path.join(app.getPath('userData'), 'app-icons');
+function appIconFields(id) {
+  if (!appIconCache.has(id)) {
+    let art = null;
+    try {
+      art = 'data:image/png;base64,' + fs.readFileSync(path.join(appIconDir(), appIcons.fileName(id))).toString('base64');
+    } catch {}
+    appIconCache.set(id, art);
+  }
+  const art = appIconCache.get(id);
+  return art ? { art, tile: 'white' } : {};
+}
+const iconTried = new Map(); // id -> các địa chỉ favicon đã xử lý (tránh tải lại khi trang báo lặp)
+// Giải mã ảnh favicon bằng trình duyệt (đọc được .ico, svg, webp; nativeImage của Electron không đọc được .ico trên macOS).
+// Dùng cửa sổ ẩn, đóng ngay sau khi tải xong. Trả về { width, height, png } (cạnh dài tối đa 128 px) hoặc null.
+async function decodeImage(holder, buf, type) {
+  if (!holder.win || holder.win.isDestroyed()) {
+    holder.win = new BrowserWindow({ show: false, width: 64, height: 64, webPreferences: { sandbox: true, contextIsolation: true, javascript: true } });
+    await holder.win.loadURL('data:text/html;charset=utf-8,<meta charset=utf-8>');
+  }
+  const mime = /^image\//i.test(type) ? type.split(';')[0] : 'image/x-icon';
+  const url = `data:${mime};base64,${buf.toString('base64')}`;
+  const r = await holder.win.webContents.executeJavaScript(`new Promise((done) => {
+    const i = new Image();
+    i.onload = () => {
+      const w = i.naturalWidth, h = i.naturalHeight;
+      if (!w || !h) return done(null);
+      const k = Math.min(1, 128 / Math.max(w, h));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+      done({ width: c.width, height: c.height, png: c.toDataURL('image/png') });
+    };
+    i.onerror = () => done(null);
+    setTimeout(() => done(null), 6000);
+    i.src = ${JSON.stringify(url)};
+  })`);
+  if (!r || !r.png) return null;
+  return { width: r.width, height: r.height, png: Buffer.from(r.png.split(',')[1], 'base64') };
+}
+async function fetchAppIcon(tab, wc, favicons) {
+  const urls = appIcons.candidates(favicons);
+  const sig = urls.join('|');
+  if (!urls.length || iconTried.get(tab.id) === sig) return;
+  iconTried.set(tab.id, sig);
+  const images = [];
+  const decoder = { win: null };
+  for (const url of urls) {
+    try {
+      const res = await wc.session.fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) continue;
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (!buf.length || buf.length > appIcons.MAX_BYTES) continue;
+      const decoded = await decodeImage(decoder, buf, res.headers.get('content-type') || 'image/x-icon');
+      if (decoded) images.push(decoded);
+    } catch {}
+  }
+  if (decoder.win && !decoder.win.isDestroyed()) decoder.win.destroy();
+  const pick = appIcons.best(images);
+  if (!pick || !settings.customApps.some((a) => a.id === tab.id)) return;
+  try {
+    fs.mkdirSync(appIconDir(), { recursive: true });
+    fs.writeFileSync(path.join(appIconDir(), appIcons.fileName(tab.id)), pick.png);
+  } catch {
+    return;
+  }
+  appIconCache.delete(tab.id);
+  logNotify(`icon ${tab.id}: ${pick.width}x${pick.height}`);
+  sendState();
+  pushSettings();
+}
+function removeAppIcon(id) {
+  appIconCache.delete(id);
+  iconTried.delete(id);
+  fs.rm(path.join(appIconDir(), appIcons.fileName(id)), { force: true }, () => {});
+}
+
 function customToTab(c) {
   let host = '';
   try {
@@ -104,6 +186,7 @@ function customToTab(c) {
     letter: c.name.trim().charAt(0).toUpperCase(),
     color: c.color,
     custom: true,
+    ...appIconFields(c.id),
     disableWebAuthn: true,
     googlePopup: true, // bước sang accounts.google.com mở bằng popup (xem createView)
     // Tên miền đăng nhập: danh sách chung (Microsoft, Google, Apple) + dịch vụ phổ biến biết trước + tên miền người dùng khai thêm.
@@ -455,6 +538,9 @@ function createView(tab) {
     child.on('closed', () => {
       clearTimeout(done);
       if (googleChild === child) googleChild = null;
+      // Đóng form mà chưa đăng nhập: trang vẫn trống, lần bấm vào app sau sẽ mở lại form
+      const blank = !wc.isDestroyed() && (!wc.getURL() || wc.getURL() === 'about:blank');
+      if (blank && lastGoogleUrl) pendingGoogleLogin.set(tab.id, () => openGooglePopup(lastGoogleUrl));
     });
     child.webContents.on('did-navigate', (_e, u) => {
       clearTimeout(done);
@@ -466,22 +552,32 @@ function createView(tab) {
       }, 1500);
     });
   }
+  let lastGoogleUrl = '';
   function openGooglePopup(url) {
+    lastGoogleUrl = url;
     if (googleChild && !googleChild.isDestroyed()) {
       googleChild.focus();
       return;
     }
     expectGoogleChild = true;
-    wc.executeJavaScript(`void window.open(${JSON.stringify(url)}, '_blank', 'popup,width=520,height=720')`, true).catch(() => {
-      expectGoogleChild = false;
-    });
+    // App mở ra là chuyển hướng sang đăng nhập Google ngay (Gmail...): trang chính chưa có tài liệu nào để gọi window.open,
+    // nên nạp trang trống trước. Thiếu bước này popup không bao giờ mở và tab trống.
+    const noPage = !wc.getURL() || wc.getURL() === 'about:blank';
+    const ready = noPage ? wc.loadURL('about:blank').catch(() => {}) : Promise.resolve();
+    ready
+      .then(() => wc.executeJavaScript(`void window.open(${JSON.stringify(url)}, '_blank', 'popup,width=520,height=720')`, true))
+      .catch(() => {
+        expectGoogleChild = false;
+      });
     setTimeout(() => (expectGoogleChild = false), 3000);
   }
   const interceptGoogle = (e, url, _inPlace, isMainFrame) => {
     if (!tab.googlePopup || isMainFrame === false || !isGoogleSignIn(url)) return false;
     if (hostMatches(tab.url, ['accounts.google.com'])) return false; // app chính là trang tài khoản Google: để nguyên
     e.preventDefault();
-    openGooglePopup(url);
+    // Chỉ hiện form đăng nhập khi người dùng đang xem app này; app nền (mở app lên là nạp hết) chờ tới lúc được bấm vào
+    if (activeId === tab.id) openGooglePopup(url);
+    else pendingGoogleLogin.set(tab.id, () => openGooglePopup(url));
     return true;
   };
   wc.on('will-redirect', (e, url, inPlace, isMainFrame) => {
@@ -494,6 +590,14 @@ function createView(tab) {
       popupTransfer.transfer(transferOptions())(url);
     }
   });
+
+  if (tab.custom) wc.on('page-favicon-updated', (_e, favicons) => fetchAppIcon(tab, wc, favicons));
+  // Trang chưa kịp báo favicon (Gmail chưa đăng nhập chỉ có trang trống): thử /favicon.ico của tên miền sau ít giây
+  if (tab.custom) {
+    setTimeout(() => {
+      if (!wc.isDestroyed() && !appIconFields(tab.id).art) fetchAppIcon(tab, wc, [new URL('/favicon.ico', tab.url).href]);
+    }, 8000);
+  }
 
   // Badge: tiêu đề trang dạng "(3) WhatsApp"
   wc.on('page-title-updated', (_e, title) => {
@@ -649,9 +753,12 @@ function refreshHandoffOverlay() {
 let raisedId = null;
 function applyVisibility() {
   const activeReady = !!activeId && loadState.get(activeId) === 'ready';
+  const activeUrl = views.has(activeId) && !views.get(activeId).webContents.isDestroyed() ? views.get(activeId).webContents.getURL() : '';
+  const activePainted = !!activeUrl && activeUrl !== 'about:blank';
   for (const [vid, v] of views) {
     const tab = tabById(vid);
-    v.setVisible(activeReady && (vid === activeId || !!(tab && tab.keepAlive)));
+    // App keepAlive chỉ nằm dưới khi app đang xem đã có trang; trang trống (chờ đăng nhập Google...) trong suốt, để lộ app bên dưới
+    v.setVisible(activeReady && (vid === activeId || !!(tab && tab.keepAlive && activePainted)));
   }
   // Đưa app đang xem lên trên cùng, rồi đưa các lớp phủ (Cài đặt, loader) lên trên nữa
   if (activeReady && raisedId !== activeId && views.has(activeId) && win) {
@@ -670,6 +777,7 @@ function destroyView(id) {
   win.contentView.removeChildView(view);
   view.webContents.close();
   views.delete(id);
+  pendingGoogleLogin.delete(id);
   handoff.delete(id);
   handoffCss.delete(id);
   if (raisedId === id) raisedId = null;
@@ -697,6 +805,11 @@ function selectTab(id) {
   if (!view) view = createView(tab);
   activeId = id;
   applyVisibility();
+  const startLogin = pendingGoogleLogin.get(id);
+  if (startLogin) {
+    pendingGoogleLogin.delete(id);
+    startLogin();
+  }
   clearUnread(id); // bấm vào xem là hết badge
   setSettingsOpen(false);
   setDayOpen(false);
@@ -1145,6 +1258,7 @@ function removeApp(id) {
   }
   if (tab.custom) {
     settings.customApps = settings.customApps.filter((a) => a.id !== id);
+    removeAppIcon(id);
     settings.disabled = settings.disabled.filter((d) => d !== id);
   } else {
     settings.removed = [...settings.removed, id];
