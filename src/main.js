@@ -472,9 +472,15 @@ function createView(tab) {
       return;
     }
     expectGoogleChild = true;
-    wc.executeJavaScript(`void window.open(${JSON.stringify(url)}, '_blank', 'popup,width=520,height=720')`, true).catch(() => {
-      expectGoogleChild = false;
-    });
+    // App mở ra là chuyển hướng sang đăng nhập Google ngay (Gmail...): trang chính chưa có tài liệu nào để gọi window.open,
+    // nên nạp trang trống trước. Thiếu bước này popup không bao giờ mở và tab trống.
+    const noPage = !wc.getURL() || wc.getURL() === 'about:blank';
+    const ready = noPage ? wc.loadURL('about:blank').catch(() => {}) : Promise.resolve();
+    ready
+      .then(() => wc.executeJavaScript(`void window.open(${JSON.stringify(url)}, '_blank', 'popup,width=520,height=720')`, true))
+      .catch(() => {
+        expectGoogleChild = false;
+      });
     setTimeout(() => (expectGoogleChild = false), 3000);
   }
   const interceptGoogle = (e, url, _inPlace, isMainFrame) => {
@@ -649,9 +655,12 @@ function refreshHandoffOverlay() {
 let raisedId = null;
 function applyVisibility() {
   const activeReady = !!activeId && loadState.get(activeId) === 'ready';
+  const activeUrl = views.has(activeId) && !views.get(activeId).webContents.isDestroyed() ? views.get(activeId).webContents.getURL() : '';
+  const activePainted = !!activeUrl && activeUrl !== 'about:blank';
   for (const [vid, v] of views) {
     const tab = tabById(vid);
-    v.setVisible(activeReady && (vid === activeId || !!(tab && tab.keepAlive)));
+    // App keepAlive chỉ nằm dưới khi app đang xem đã có trang; trang trống (chờ đăng nhập Google...) trong suốt, để lộ app bên dưới
+    v.setVisible(activeReady && (vid === activeId || !!(tab && tab.keepAlive && activePainted)));
   }
   // Đưa app đang xem lên trên cùng, rồi đưa các lớp phủ (Cài đặt, loader) lên trên nữa
   if (activeReady && raisedId !== activeId && views.has(activeId) && win) {
