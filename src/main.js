@@ -61,6 +61,7 @@ let settings = { keepAwakeAc: true, keepAwakeBattery: true, reloadOnWake: true, 
 let tray = null;
 let traySig = '';
 const views = new Map(); // id -> WebContentsView
+const pendingGoogleLogin = new Map(); // id app tự thêm -> hàm mở popup đăng nhập Google, chạy khi người dùng bấm vào app
 const unread = new Map(); // id -> số hiển thị trên badge
 const titleUnread = new Map(); // id -> số lớn nhất đọc từ title "(3) ..." kể từ lần xem gần nhất
 const loadState = new Map(); // id -> 'loading' | 'ready' | 'failed'
@@ -455,6 +456,9 @@ function createView(tab) {
     child.on('closed', () => {
       clearTimeout(done);
       if (googleChild === child) googleChild = null;
+      // Đóng form mà chưa đăng nhập: trang vẫn trống, lần bấm vào app sau sẽ mở lại form
+      const blank = !wc.isDestroyed() && (!wc.getURL() || wc.getURL() === 'about:blank');
+      if (blank && lastGoogleUrl) pendingGoogleLogin.set(tab.id, () => openGooglePopup(lastGoogleUrl));
     });
     child.webContents.on('did-navigate', (_e, u) => {
       clearTimeout(done);
@@ -466,7 +470,9 @@ function createView(tab) {
       }, 1500);
     });
   }
+  let lastGoogleUrl = '';
   function openGooglePopup(url) {
+    lastGoogleUrl = url;
     if (googleChild && !googleChild.isDestroyed()) {
       googleChild.focus();
       return;
@@ -487,7 +493,9 @@ function createView(tab) {
     if (!tab.googlePopup || isMainFrame === false || !isGoogleSignIn(url)) return false;
     if (hostMatches(tab.url, ['accounts.google.com'])) return false; // app chính là trang tài khoản Google: để nguyên
     e.preventDefault();
-    openGooglePopup(url);
+    // Chỉ hiện form đăng nhập khi người dùng đang xem app này; app nền (mở app lên là nạp hết) chờ tới lúc được bấm vào
+    if (activeId === tab.id) openGooglePopup(url);
+    else pendingGoogleLogin.set(tab.id, () => openGooglePopup(url));
     return true;
   };
   wc.on('will-redirect', (e, url, inPlace, isMainFrame) => {
@@ -679,6 +687,7 @@ function destroyView(id) {
   win.contentView.removeChildView(view);
   view.webContents.close();
   views.delete(id);
+  pendingGoogleLogin.delete(id);
   handoff.delete(id);
   handoffCss.delete(id);
   if (raisedId === id) raisedId = null;
@@ -706,6 +715,11 @@ function selectTab(id) {
   if (!view) view = createView(tab);
   activeId = id;
   applyVisibility();
+  const startLogin = pendingGoogleLogin.get(id);
+  if (startLogin) {
+    pendingGoogleLogin.delete(id);
+    startLogin();
+  }
   clearUnread(id); // bấm vào xem là hết badge
   setSettingsOpen(false);
   setDayOpen(false);
